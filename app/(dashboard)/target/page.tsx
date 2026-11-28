@@ -1,9 +1,14 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { Skeleton } from "@/components/ui";
 import { canAccessRoute } from "@/config/roles";
 import { getServerSession } from "@/lib/session";
 import { MasterTargetView } from "@/modules/target";
+
+export const metadata: Metadata = {
+  title: "Master Target",
+};
 
 async function TargetContent() {
   const session = await getServerSession();

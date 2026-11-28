@@ -1,9 +1,14 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { Skeleton } from "@/components/ui";
 import { getServerSession } from "@/lib/session";
 import { MenuUtama } from "@/modules/sso";
 import { listModulesForRole } from "@/modules/sso/server/sso.service";
+
+export const metadata: Metadata = {
+  title: "Menu Utama",
+};
 
 async function MenuContent() {
   const session = await getServerSession();

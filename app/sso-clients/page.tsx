@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { Skeleton } from "@/components/ui";
@@ -5,6 +6,10 @@ import { isSsoAdminRole } from "@/config/roles";
 import { getServerSession } from "@/lib/session";
 import { SsoClientsManager } from "@/modules/sso";
 import { listSsoClientsAdmin } from "@/modules/sso/server/sso-admin.service";
+
+export const metadata: Metadata = {
+  title: "Integrasi Modul SSO",
+};
 
 async function SsoClientsContent() {
   const session = await getServerSession();

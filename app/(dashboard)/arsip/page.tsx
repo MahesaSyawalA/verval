@@ -1,8 +1,13 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { Skeleton } from "@/components/ui";
 import { getServerSession } from "@/lib/session";
 import { ArsipRapatListView } from "@/modules/rapat";
+
+export const metadata: Metadata = {
+  title: "Arsip Rapat",
+};
 
 async function ArsipContent() {
   const session = await getServerSession();

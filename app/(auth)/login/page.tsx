@@ -1,7 +1,12 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Skeleton } from "@/components/ui";
 import { LoginForm } from "@/modules/auth";
 import { findClientByClientId } from "@/modules/sso/server/sso.repository";
+
+export const metadata: Metadata = {
+  title: "Masuk",
+};
 
 interface TargetModuleInfo {
   name: string;

@@ -18,8 +18,14 @@ const plusJakartaSans = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: APP_NAME,
+  title: {
+    default: APP_NAME,
+    template: "%s — Sistem Informasi RPL · NodeCraft.ID",
+  },
   description: `Sistem Informasi Notulensi Rapat dan Dashboard Kinerja — ${INSTITUTION_NAME}`,
+  authors: [{ name: "NodeCraft.ID" }],
+  creator: "NodeCraft.ID",
+  robots: { index: false, follow: false },
 };
 
 export default function RootLayout({

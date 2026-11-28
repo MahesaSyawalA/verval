@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { Skeleton } from "@/components/ui";
@@ -11,6 +12,10 @@ import {
   getDosenDashboardSummary,
   getKaprodiDashboardSummary,
 } from "@/modules/dashboard/server/dashboard.service";
+
+export const metadata: Metadata = {
+  title: "Dashboard Kinerja",
+};
 
 async function DashboardContent() {
   const session = await getServerSession();
