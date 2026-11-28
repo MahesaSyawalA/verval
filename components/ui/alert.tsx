@@ -51,7 +51,11 @@ export function AlertToastProvider({
   return (
     <AlertToastProviderContext.Provider value={true}>
       {children}
-      <HeroToastProvider placement={placement} {...rest} />
+      <HeroToastProvider
+        placement={placement}
+        aria-label={rest["aria-label"] ?? "Notifikasi"}
+        {...rest}
+      />
     </AlertToastProviderContext.Provider>
   );
 }
