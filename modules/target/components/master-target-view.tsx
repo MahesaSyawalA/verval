@@ -12,6 +12,7 @@ import {
   Select,
   type DataTableColumn,
 } from "@/components/ui";
+import { useDebounce } from "@/lib/use-debounce";
 import { getInitials } from "@/lib/utils";
 import { useTargets } from "../hooks/use-targets";
 import type { MasterTargetItem } from "../types";
@@ -25,6 +26,7 @@ export function MasterTargetView({ userFullName }: MasterTargetViewProps) {
   const [tahunFilter, setTahunFilter] = useState<string>("2026");
   const [levelFilter, setLevelFilter] = useState<string>("Semua");
   const [search, setSearch] = useState<string>("");
+  const debouncedSearch = useDebounce(search, 350);
   const [modalOpen, setModalOpen] = useState(false);
   const [editingTarget, setEditingTarget] = useState<MasterTargetItem | null>(
     null,
@@ -38,7 +40,7 @@ export function MasterTargetView({ userFullName }: MasterTargetViewProps) {
     refetch,
   } = useTargets({
     tahun: tahunFilter === "Semua" ? undefined : Number(tahunFilter),
-    search: search.trim() || undefined,
+    search: debouncedSearch.trim() || undefined,
   });
 
   const nextSuggestedCode = useMemo(() => {

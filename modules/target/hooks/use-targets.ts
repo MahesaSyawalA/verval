@@ -1,6 +1,11 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import {
   createTargetApi,
   deleteTargetApi,
@@ -19,6 +24,7 @@ export function useTargets(filter?: TargetFilterParams) {
       const res = await fetchTargetsApi(filter);
       return res.data;
     },
+    placeholderData: keepPreviousData,
   });
 }
 
