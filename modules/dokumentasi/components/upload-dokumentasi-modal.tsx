@@ -271,7 +271,7 @@ export function UploadDokumentasiModal({
                       handleUpdateCaption(photo.id, e.target.value)
                     }
                     placeholder="Tambah keterangan (opsional)..."
-                    className="w-full rounded-xl border border-border-default bg-card px-3.5 py-2 text-body-sm text-ink placeholder:text-ink-subtle focus:border-primary focus:outline-none"
+                    className="w-full rounded-xl border border-border-default bg-card px-3.5 py-2 text-body-sm text-ink placeholder:text-ink-subtle transition-all duration-200 focus:border-primary focus:ring-2 focus:ring-primary/15 focus:outline-none"
                   />
                 </div>
               </div>

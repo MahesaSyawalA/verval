@@ -112,9 +112,9 @@ export function Select({
         isDisabled={disabled}
         isRequired={required}
         disabledKeys={disabledKeys}
-        aria-label={ariaLabel ?? label}
+        aria-label={ariaLabel ?? (!label ? placeholder : undefined)}
         className={cn(
-          "flex flex-col rounded-2xl border border-border-soft bg-card px-3.5 py-1.5",
+          "flex flex-col rounded-2xl border border-border-soft bg-card px-3.5 py-1.5 transition-all duration-200 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/15",
           className,
         )}
       >
@@ -138,7 +138,10 @@ export function Select({
           <HeroSelect.Indicator className="size-4 shrink-0 text-ink-muted transition-transform data-[open=true]:rotate-180" />
         </HeroSelect.Trigger>
         <HeroSelect.Popover className="z-50 min-w-(--trigger-width) overflow-y-auto rounded-2xl border border-border-soft bg-card p-1.5 shadow-lg outline-none">
-          <ListBox className="flex flex-col gap-0.5 outline-none">
+          <ListBox
+            aria-label={ariaLabel ?? label ?? placeholder}
+            className="flex flex-col gap-0.5 outline-none"
+          >
             {options.map((opt) => (
               <ListBox.Item
                 key={opt.value}
@@ -183,7 +186,7 @@ export function Select({
       )}
       <HeroSelect.Trigger
         className={cn(
-          "relative flex h-11 w-full items-center justify-between gap-2 rounded-2xl border bg-card px-4 text-left text-ink transition-colors focus:outline-none focus:ring-2 cursor-pointer disabled:bg-surface disabled:opacity-70",
+          "relative flex h-11 w-full items-center justify-between gap-2 rounded-2xl border bg-card px-4 text-left text-ink transition-all duration-200 focus:outline-none focus:ring-2 cursor-pointer disabled:bg-surface disabled:opacity-70",
           size === "sm" ? "text-body-sm font-medium px-3.5" : "text-body-md",
           error
             ? "border-danger focus:border-danger focus:ring-danger/20"
@@ -209,7 +212,10 @@ export function Select({
         </Description>
       ) : null}
       <HeroSelect.Popover className="z-50 max-h-64 min-w-(--trigger-width) overflow-y-auto rounded-2xl border border-border-soft bg-card p-1.5 shadow-lg outline-none">
-        <ListBox className="flex flex-col gap-0.5 outline-none">
+        <ListBox
+          aria-label={ariaLabel ?? label ?? placeholder}
+          className="flex flex-col gap-0.5 outline-none"
+        >
           {options.map((opt) => (
             <ListBox.Item
               key={opt.value}

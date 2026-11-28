@@ -165,7 +165,7 @@ export function DosenTicketList({ userFullName }: DosenTicketListProps) {
             }))}
           />
 
-          <div className="flex flex-col rounded-2xl border border-border-soft bg-card px-4 py-1.5 min-w-[260px] flex-1 max-w-sm">
+          <div className="flex flex-col rounded-2xl border border-border-soft bg-card px-4 py-1.5 min-w-[260px] flex-1 max-w-sm transition-all duration-200 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/15">
             <label
               htmlFor="dosen-search-input"
               className="text-[11px] text-ink-muted"

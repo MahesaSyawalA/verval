@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import Script from "next/script";
 import { Suspense, type ReactNode } from "react";
 import { DashboardShell, ThemeScope } from "@/components/layout";
 import { Skeleton } from "@/components/ui";
@@ -22,7 +23,9 @@ export default function DashboardGroupLayout({
   return (
     <>
       {/* Pasang tema sebelum cat pertama; ThemeScope menjaganya saat navigasi klien. */}
-      <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      <Script id="dashboard-theme-init" strategy="afterInteractive">
+        {THEME_INIT_SCRIPT}
+      </Script>
       <ThemeScope />
       <Suspense
       fallback={

@@ -258,7 +258,7 @@ export function IsiPresensiModal({
                     maxLength={1}
                     value={digit}
                     onChange={(e) => handleDigitChange(idx, e.target.value)}
-                    className="h-14 w-full rounded-2xl border-2 border-primary/50 bg-primary-50/60 text-center font-heading text-h5 font-bold text-brand focus:border-primary focus:bg-card focus:outline-none"
+                    className="h-14 w-full rounded-2xl border-2 border-primary/50 bg-primary-50/60 text-center font-heading text-h5 font-bold text-brand transition-all duration-200 focus:border-primary focus:ring-2 focus:ring-primary/15 focus:bg-card focus:outline-none"
                   />
                 ))}
               </div>

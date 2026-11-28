@@ -44,6 +44,8 @@ export const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(
       rows,
       disabled,
       required,
+      "aria-label": ariaLabel,
+      "aria-labelledby": ariaLabelledBy,
       ...props
     },
     ref,
@@ -66,6 +68,8 @@ export const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(
         isInvalid={Boolean(error)}
         isDisabled={disabled}
         isRequired={required}
+        aria-label={ariaLabel ?? (!label ? (props.placeholder || name || "TextArea") : undefined)}
+        aria-labelledby={ariaLabelledBy}
         className="flex w-full flex-col gap-1.5"
       >
         {label && (
@@ -79,7 +83,7 @@ export const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(
           ref={ref}
           rows={rows}
           className={cn(
-            "w-full resize-none rounded-2xl border bg-card px-4 py-3 text-ink placeholder:text-ink-subtle transition-colors focus:outline-none focus:ring-2 disabled:bg-surface disabled:opacity-70",
+            "w-full resize-none rounded-2xl border bg-card px-4 py-3 text-ink placeholder:text-ink-subtle transition-all duration-200 focus:outline-none focus:ring-2 disabled:bg-surface disabled:opacity-70",
             size === "sm" ? "text-body-sm" : "text-body-md",
             error
               ? "border-danger focus:border-danger focus:ring-danger/20"

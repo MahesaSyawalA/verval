@@ -47,6 +47,8 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
       type,
       disabled,
       required,
+      "aria-label": ariaLabel,
+      "aria-labelledby": ariaLabelledBy,
       ...props
     },
     ref,
@@ -69,6 +71,8 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
         isInvalid={Boolean(error)}
         isDisabled={disabled}
         isRequired={required}
+        aria-label={ariaLabel ?? (!label ? (props.placeholder || name || "Input") : undefined)}
+        aria-labelledby={ariaLabelledBy}
         className="flex w-full flex-col gap-1.5"
       >
         {label && (
@@ -87,7 +91,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
           <HeroInput
             ref={ref}
             className={cn(
-              "h-11 w-full rounded-2xl border bg-card px-4 text-body-md text-ink placeholder:text-ink-subtle transition-colors focus:outline-none focus:ring-2",
+              "h-11 w-full rounded-2xl border bg-card text-body-md text-ink placeholder:text-ink-subtle transition-all duration-200 focus:outline-none focus:ring-2",
               leftIcon ? "pl-10" : "pl-4",
               rightElement ? "pr-10" : "pr-4",
               error

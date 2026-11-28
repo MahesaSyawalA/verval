@@ -300,7 +300,7 @@ export function TargetFormModal({
                 key={field.id ?? `field-${idx}`}
                 className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center"
               >
-                <div className="sm:col-span-6">
+                <div className="sm:col-span-5">
                   <BareInput
                     type="text"
                     aria-label={`Nama isian bukti ${idx + 1}`}
@@ -311,7 +311,7 @@ export function TargetFormModal({
                         namaField: e.target.value,
                       })
                     }
-                    className="h-11 w-full rounded-2xl border border-border-soft bg-card px-4 text-body-md text-ink placeholder:text-ink-subtle focus:border-primary focus:outline-none"
+                    className="h-11 w-full rounded-2xl border border-border-soft bg-card px-4 text-body-md text-ink placeholder:text-ink-subtle transition-all duration-200 focus:border-primary focus:ring-2 focus:ring-primary/15 focus:outline-none"
                   />
                 </div>
 
@@ -333,7 +333,7 @@ export function TargetFormModal({
                   />
                 </div>
 
-                <div className="sm:col-span-2">
+                <div className="sm:col-span-3">
                   <Select
                     aria-label={`Status wajib isian ${idx + 1}`}
                     value={field.statusIsian}

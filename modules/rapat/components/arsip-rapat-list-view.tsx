@@ -127,7 +127,7 @@ export function ArsipRapatListView() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Cari judul rapat atau notulis..."
-              className="h-11 w-full rounded-2xl border border-border-default bg-card pl-10 pr-4 text-body-sm text-ink placeholder:text-ink-subtle focus:border-primary focus:outline-none"
+              className="h-11 w-full rounded-2xl border border-border-default bg-card pl-10 pr-4 text-body-sm text-ink placeholder:text-ink-subtle transition-all duration-200 focus:border-primary focus:ring-2 focus:ring-primary/15 focus:outline-none"
             />
           </div>
 

@@ -10,6 +10,15 @@ import { forwardRef, type ComponentProps } from "react";
 export const BareInput = forwardRef<
   HTMLInputElement,
   ComponentProps<typeof HeroInput>
->((props, ref) => <HeroInput ref={ref} {...props} />);
+>((props, ref) => (
+  <HeroInput
+    ref={ref}
+    aria-label={
+      props["aria-label"] ??
+      (typeof props.placeholder === "string" ? props.placeholder : undefined)
+    }
+    {...props}
+  />
+));
 
 BareInput.displayName = "BareInput";

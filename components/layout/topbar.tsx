@@ -56,7 +56,7 @@ export function Topbar({
         {/* Right Side: Search + Messages + Notifications */}
         <div className="flex items-center gap-2 sm:gap-3">
           {/* Desktop & Tablet Search Bar */}
-          <div className="relative hidden md:flex items-center w-72 lg:w-96 rounded-full bg-card pl-5 pr-1.5 py-1.5 shadow-xs border border-border-soft/70">
+          <div className="relative hidden md:flex items-center w-72 lg:w-96 rounded-full bg-card pl-5 pr-1.5 py-1.5 shadow-xs border border-border-soft/70 transition-all duration-200 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/15">
             <BareInput
               type="search"
               placeholder="Cari tugas, rapat, dokumen..."
@@ -102,7 +102,7 @@ export function Topbar({
       {/* Expandable Mobile Search Input (Visible on mobile when toggled) */}
       {showMobileSearch && (
         <div className="mt-3 md:hidden">
-          <div className="relative flex items-center w-full rounded-full bg-card pl-4 pr-1.5 py-1.5 shadow-xs border border-border-soft/70">
+          <div className="relative flex items-center w-full rounded-full bg-card pl-4 pr-1.5 py-1.5 shadow-xs border border-border-soft/70 transition-all duration-200 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/15">
             <BareInput
               type="search"
               autoFocus
