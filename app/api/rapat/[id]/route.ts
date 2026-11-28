@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { apiError, formatZodError, handleRouteError } from "@/lib/http";
-import { PRIVILEGED_ROLES } from "@/config/roles";
+import { protectPayload } from "@/lib/security";
+import { PRIVILEGED_ROLES, STAFF_ROLES } from "@/config/roles";
 import { requireServerSession } from "@/lib/session";
 import { updateStatusRapatSchema } from "@/modules/rapat/schemas/rapat.schema";
 import {
@@ -14,7 +15,7 @@ interface RouteContext {
 
 export async function GET(_request: NextRequest, context: RouteContext) {
   try {
-    const session = await requireServerSession();
+    const session = await requireServerSession(STAFF_ROLES);
     const { id } = await context.params;
     const data = await getRapatDetailForUser(id, session);
     return NextResponse.json({ data }, { status: 200 });
@@ -27,7 +28,8 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
   try {
     const session = await requireServerSession(PRIVILEGED_ROLES);
     const { id } = await context.params;
-    const body = await request.json().catch(() => null);
+    const rawBody = await request.json().catch(() => null);
+    const body = protectPayload(rawBody);
     const parsed = updateStatusRapatSchema.safeParse(body);
 
     if (!parsed.success) {

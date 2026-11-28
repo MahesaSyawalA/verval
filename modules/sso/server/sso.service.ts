@@ -14,6 +14,7 @@ import {
 } from "./crypto";
 import { OAuthError } from "./oauth-error";
 import {
+  cleanupExpiredSsoTokens,
   findAuthCodeByHash,
   findClientByClientId,
   findRefreshTokenByHash,
@@ -31,7 +32,8 @@ import {
   AUTH_CODE_TTL_SECONDS,
   REFRESH_TOKEN_TTL_SECONDS,
   signAccessToken,
-  verifyAccessToken,
+  signIdToken,
+  verifyAccessTokenWithClaims,
 } from "./tokens";
 
 export interface SsoDeps {
@@ -46,6 +48,7 @@ export interface SsoDeps {
   rotateRefreshToken: typeof rotateRefreshToken;
   revokeForUserClient: typeof revokeRefreshTokensForUserClient;
   revokeAllForUser: typeof revokeAllRefreshTokensForUser;
+  cleanupExpiredTokens?: typeof cleanupExpiredSsoTokens;
   now: () => Date;
   compareSecret: (plain: string, hash: string) => Promise<boolean>;
 }
@@ -62,6 +65,7 @@ const defaultDeps: SsoDeps = {
   rotateRefreshToken,
   revokeForUserClient: revokeRefreshTokensForUserClient,
   revokeAllForUser: revokeAllRefreshTokensForUser,
+  cleanupExpiredTokens: cleanupExpiredSsoTokens,
   now: () => new Date(),
   compareSecret: (plain, hash) => bcrypt.compare(plain, hash),
 };
@@ -188,8 +192,14 @@ async function buildTokenResponse(
   issuer: string,
   refreshToken: string,
 ): Promise<TokenResponse> {
+  const [accessToken, idToken] = await Promise.all([
+    signAccessToken(user, client.clientId, issuer),
+    signIdToken(user, client.clientId, issuer),
+  ]);
+
   return {
-    access_token: await signAccessToken(user, client.clientId, issuer),
+    access_token: accessToken,
+    id_token: idToken,
     token_type: "Bearer",
     expires_in: ACCESS_TOKEN_TTL_SECONDS,
     refresh_token: refreshToken,
@@ -262,6 +272,10 @@ export async function exchangeAuthorizationCode(
     expiresAt: addSeconds(now, REFRESH_TOKEN_TTL_SECONDS),
   });
 
+  if (deps.cleanupExpiredTokens) {
+    void deps.cleanupExpiredTokens(now).catch(() => {});
+  }
+
   return buildTokenResponse(user, client, issuer, refreshToken);
 }
 
@@ -328,7 +342,9 @@ export async function getUserInfo(
   issuer: string,
   deps: SsoDeps = defaultDeps,
 ): Promise<UserInfo> {
-  const claims = accessToken ? await verifyAccessToken(accessToken, issuer) : null;
+  const claims = accessToken
+    ? await verifyAccessTokenWithClaims(accessToken, issuer)
+    : null;
   if (!claims) {
     throw new OAuthError("invalid_token", "Access token tidak valid atau kedaluwarsa.", 401);
   }
@@ -337,6 +353,17 @@ export async function getUserInfo(
   const user = await deps.findUser(claims.sub);
   if (!user) {
     throw new OAuthError("invalid_token", "Pengguna tidak ditemukan.", 401);
+  }
+
+  if (claims.aud) {
+    const client = await deps.findClient(claims.aud);
+    if (!client || !client.isActive || !client.allowedRoles.includes(user.role)) {
+      throw new OAuthError(
+        "invalid_token",
+        "Klien tidak aktif atau role pengguna tidak lagi diizinkan.",
+        401,
+      );
+    }
   }
 
   return {

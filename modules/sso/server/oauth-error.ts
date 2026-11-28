@@ -23,9 +23,26 @@ export class OAuthError extends Error {
   }
 }
 
-const NO_STORE = { "Cache-Control": "no-store", Pragma: "no-cache" };
+export const OAUTH_NO_STORE_HEADERS = {
+  "Cache-Control": "no-store",
+  Pragma: "no-cache",
+} as const;
 
-export function oauthErrorResponse(error: unknown): NextResponse {
+export const SSO_CORS_HEADERS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type, Authorization",
+  "Access-Control-Max-Age": "86400",
+} as const;
+
+export function corsPreflightResponse(): NextResponse {
+  return new NextResponse(null, { status: 204, headers: SSO_CORS_HEADERS });
+}
+
+export function oauthErrorResponse(
+  error: unknown,
+  extraHeaders: Record<string, string> = {},
+): NextResponse {
   // Error kontrol internal Next (mis. keluar dari prerender karena memakai cookies())
   // harus dilempar kembali, bukan dijadikan respons 500.
   if (
@@ -43,7 +60,8 @@ export function oauthErrorResponse(error: unknown): NextResponse {
       {
         status: error.status,
         headers: {
-          ...NO_STORE,
+          ...OAUTH_NO_STORE_HEADERS,
+          ...extraHeaders,
           ...(error.status === 401 && error.code === "invalid_token"
             ? { "WWW-Authenticate": 'Bearer error="invalid_token"' }
             : {}),
@@ -55,8 +73,6 @@ export function oauthErrorResponse(error: unknown): NextResponse {
   console.error("[SSO Error]", error);
   return NextResponse.json(
     { error: "server_error", error_description: "Terjadi kesalahan pada server SSO." },
-    { status: 500, headers: NO_STORE },
+    { status: 500, headers: { ...OAUTH_NO_STORE_HEADERS, ...extraHeaders } },
   );
 }
-
-export const OAUTH_NO_STORE_HEADERS = NO_STORE;

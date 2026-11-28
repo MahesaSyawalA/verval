@@ -20,7 +20,14 @@ describe("Database Schema & Seed Verification (Phase 01)", () => {
   });
 
   it("exposes all ERD enums accurately", () => {
-    expect(Object.values(Role)).toEqual(["Kaprodi", "Dosen", "Admin"]);
+    expect(Object.values(Role)).toEqual([
+      "Kaprodi",
+      "Dosen",
+      "Admin",
+      "Staff_Kaprodi",
+      "Mahasiswa",
+      "Admin_SSO",
+    ]);
     expect(Object.values(StatusTiket)).toEqual([
       "Ditugaskan",
       "Dikerjakan",

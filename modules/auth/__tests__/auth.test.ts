@@ -125,7 +125,7 @@ describe("Auth Module, Session, and Route Guard (Phase 02)", () => {
       );
     });
 
-    it("redirects authenticated Dosen trying to access /target to /dashboard", async () => {
+    it("redirects authenticated Dosen trying to access /target to /menu", async () => {
       const dosenToken = await signSessionToken({
         id: "dosen-1",
         nip: "199008212018032001",
@@ -142,9 +142,27 @@ describe("Auth Module, Session, and Route Guard (Phase 02)", () => {
       const res = await proxy(req);
 
       expect(res.status).toBe(307);
-      expect(res.headers.get("location")).toBe(
-        "http://localhost:3000/dashboard",
-      );
+      expect(res.headers.get("location")).toBe("http://localhost:3000/menu");
+    });
+
+    it("redirects Mahasiswa trying to access /arsip to /menu", async () => {
+      const mhsToken = await signSessionToken({
+        id: "mhs-1",
+        nip: "2200001",
+        namaLengkap: "Mahasiswa RPL",
+        email: "mhs@upi.edu",
+        role: "Mahasiswa",
+      });
+
+      const req = new NextRequest("http://localhost:3000/arsip", {
+        headers: {
+          cookie: `${SESSION_COOKIE_NAME}=${mhsToken}`,
+        },
+      });
+      const res = await proxy(req);
+
+      expect(res.status).toBe(307);
+      expect(res.headers.get("location")).toBe("http://localhost:3000/menu");
     });
   });
 });

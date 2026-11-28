@@ -37,7 +37,7 @@ export const NAVIGATION_ITEMS: readonly NavItem[] = [
     label: "Arsip Rapat",
     href: "/arsip",
     icon: "arsip",
-    roles: ["Kaprodi", "Dosen", "Admin", "Staff_Kaprodi", "Mahasiswa"],
+    roles: ["Kaprodi", "Dosen", "Admin", "Staff_Kaprodi"],
   },
   {
     id: "rapat",

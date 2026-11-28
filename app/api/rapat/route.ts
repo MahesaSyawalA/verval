@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { apiError, formatZodError, handleRouteError } from "@/lib/http";
 import { protectPayload, sanitizeString } from "@/lib/security";
-import { PRIVILEGED_ROLES } from "@/config/roles";
+import { PRIVILEGED_ROLES, STAFF_ROLES } from "@/config/roles";
 import { requireServerSession } from "@/lib/session";
 import { createAgendaRapatSchema } from "@/modules/rapat/schemas/rapat.schema";
 import {
@@ -13,7 +13,7 @@ import type { StatusRapatType } from "@/modules/rapat/types";
 
 export async function GET(request: NextRequest) {
   try {
-    const session = await requireServerSession();
+    const session = await requireServerSession(STAFF_ROLES);
     const { searchParams } = new URL(request.url);
     const status = (searchParams.get("status") ?? undefined) as
       | StatusRapatType

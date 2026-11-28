@@ -12,7 +12,7 @@ export type UserRole = (typeof ROLES)[number];
 /** Role dengan hak kelola (buat/ubah/verifikasi) dan melihat data lengkap. */
 export const PRIVILEGED_ROLES = ["Kaprodi", "Admin", "Staff_Kaprodi"] as const;
 
-/** Semua role internal prodi; Mahasiswa hanya boleh baca arsip rapat. */
+/** Semua role internal prodi yang berhak mengakses modul Notulensi & Kinerja. */
 export const STAFF_ROLES = [...PRIVILEGED_ROLES, "Dosen"] as const;
 
 /** Role khusus pengelola integrasi modul SSO (registrasi klien, secret, status). */
@@ -85,7 +85,7 @@ export const ROUTE_ROLE_PERMISSIONS: Record<string, readonly UserRole[]> = {
   "/dashboard": ["Kaprodi", "Dosen", "Admin", "Staff_Kaprodi"],
   "/target": ["Kaprodi", "Admin", "Staff_Kaprodi"],
   "/tiket": ["Kaprodi", "Dosen", "Admin", "Staff_Kaprodi"],
-  "/arsip": ["Kaprodi", "Dosen", "Admin", "Staff_Kaprodi", "Mahasiswa"],
+  "/arsip": ["Kaprodi", "Dosen", "Admin", "Staff_Kaprodi"],
   "/rapat": ["Kaprodi", "Dosen", "Admin", "Staff_Kaprodi"],
 };
 

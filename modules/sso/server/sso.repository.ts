@@ -291,3 +291,24 @@ export async function revokeAllRefreshTokensForUser(
     data: { revoked_at: at },
   });
 }
+
+/**
+ * Membersihkan auth code kedaluwarsa dan refresh token yang kedaluwarsa/dicabut
+ * lebih dari 7 hari lalu agar tabel token tetap ramping.
+ */
+export async function cleanupExpiredSsoTokens(now: Date): Promise<void> {
+  const revokedRetentionCutoff = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+  await Promise.all([
+    prisma.sso_auth_codes.deleteMany({
+      where: { expires_at: { lt: now } },
+    }),
+    prisma.sso_refresh_tokens.deleteMany({
+      where: {
+        OR: [
+          { expires_at: { lt: now } },
+          { revoked_at: { lt: revokedRetentionCutoff } },
+        ],
+      },
+    }),
+  ]);
+}

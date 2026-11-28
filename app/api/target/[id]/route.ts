@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { apiError, formatZodError, handleRouteError } from "@/lib/http";
+import { protectPayload } from "@/lib/security";
 import { PRIVILEGED_ROLES, STAFF_ROLES } from "@/config/roles";
 import { requireServerSession } from "@/lib/session";
 import { masterTargetSchema } from "@/modules/target/schemas/target.schema";
@@ -28,7 +29,8 @@ export async function PUT(request: NextRequest, context: RouteContext) {
   try {
     await requireServerSession(PRIVILEGED_ROLES);
     const { id } = await context.params;
-    const body = await request.json().catch(() => null);
+    const rawBody = await request.json().catch(() => null);
+    const body = protectPayload(rawBody);
     const parsed = masterTargetSchema.safeParse(body);
 
     if (!parsed.success) {

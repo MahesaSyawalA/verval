@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { apiError, formatZodError, handleRouteError } from "@/lib/http";
+import { protectPayload } from "@/lib/security";
 import { STAFF_ROLES } from "@/config/roles";
 import { requireServerSession } from "@/lib/session";
 import { saveDokumentasiSchema } from "@/modules/dokumentasi/schemas/dokumentasi.schema";
@@ -13,7 +14,8 @@ export async function POST(request: NextRequest, context: RouteContext) {
   try {
     const session = await requireServerSession(STAFF_ROLES);
     const { id } = await context.params;
-    const body = await request.json().catch(() => null);
+    const rawBody = await request.json().catch(() => null);
+    const body = protectPayload(rawBody);
     const parsed = saveDokumentasiSchema.safeParse(body);
 
     if (!parsed.success) {

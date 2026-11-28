@@ -1,7 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import {
   OAUTH_NO_STORE_HEADERS,
   OAuthError,
+  SSO_CORS_HEADERS,
+  corsPreflightResponse,
   oauthErrorResponse,
 } from "@/modules/sso/server/oauth-error";
 import {
@@ -51,8 +54,31 @@ function readClientCredentials(request: NextRequest, body: TokenBody) {
   return { clientId: body.client_id, clientSecret: body.client_secret };
 }
 
+export async function OPTIONS() {
+  return corsPreflightResponse();
+}
+
 export async function POST(request: NextRequest) {
   try {
+    const ip = getClientIp(request);
+    const rate = checkRateLimit(`sso-token:${ip}`, 30, 60_000);
+    if (!rate.allowed) {
+      return NextResponse.json(
+        {
+          error: "invalid_request",
+          error_description: "Terlalu banyak permintaan token. Coba lagi sebentar.",
+        },
+        {
+          status: 429,
+          headers: {
+            ...OAUTH_NO_STORE_HEADERS,
+            ...SSO_CORS_HEADERS,
+            "Retry-After": String(rate.retryAfterSeconds),
+          },
+        },
+      );
+    }
+
     const body = await readBody(request);
     const { clientId, clientSecret } = readClientCredentials(request, body);
     const issuer = getIssuer(request);
@@ -81,8 +107,10 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    return NextResponse.json(tokens, { headers: OAUTH_NO_STORE_HEADERS });
+    return NextResponse.json(tokens, {
+      headers: { ...OAUTH_NO_STORE_HEADERS, ...SSO_CORS_HEADERS },
+    });
   } catch (error) {
-    return oauthErrorResponse(error);
+    return oauthErrorResponse(error, SSO_CORS_HEADERS);
   }
 }
