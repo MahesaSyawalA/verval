@@ -533,12 +533,14 @@ export function CreateAgendaModal({
         onConfirmSave={() => void handleSubmit()}
         isSubmitting={isSubmitting}
         data={{
+          rapatId: editingRapat?.id,
           judulRapat,
           tanggal,
           waktuMulai,
           waktuSelesai,
           lokasi,
           format,
+          deskripsiAgenda,
         }}
       />
     </>

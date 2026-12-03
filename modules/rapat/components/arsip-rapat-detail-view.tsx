@@ -164,22 +164,25 @@ export function ArsipRapatDetailView({
 
             <div className="rounded-2xl bg-surface p-4 space-y-2.5">
               <div className="flex items-center gap-2.5 border-b border-primary pb-2.5">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary font-heading text-body-sm font-bold text-white">
-                  R
-                </span>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/assets/logos/upi-logos.png"
+                  alt="Logo UPI"
+                  className="h-9 w-9 shrink-0 object-contain"
+                />
                 <div>
                   <p className="font-heading text-[12px] font-bold text-ink">
                     UNIVERSITAS PENDIDIKAN INDONESIA
                   </p>
                   <p className="text-[11px] text-ink-muted">
-                    Kampus UPI di Cibiru &middot; Program Studi
+                    Kampus UPI di Cibiru &middot; Rekayasa Perangkat Lunak
                   </p>
                 </div>
               </div>
               <p className="text-[12px] text-ink">
-                Nomor &nbsp;: 009/UN40.CB/PRODI/X/2026
-                <br />
                 Perihal : Undangan {rapat.judulRapat}
+                <br />
+                Peserta : {rapat.totalPeserta} dosen &amp; staf diundang
               </p>
             </div>
           </div>
@@ -204,14 +207,16 @@ export function ArsipRapatDetailView({
                 <span>Edit</span>
               </button>
             )}
-            <button
-              type="button"
-              onClick={() => setPreviewUndanganOpen(true)}
-              aria-label="Unduh surat undangan"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-50 text-brand hover:bg-primary hover:text-white transition-colors cursor-pointer"
+            <a
+              href={`/api/rapat/${rapat.id}/undangan-pdf`}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Unduh PDF surat undangan"
+              title="Unduh PDF surat undangan"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-50 text-brand hover:bg-primary hover:text-white transition-colors"
             >
               <Download className="h-4 w-4" />
-            </button>
+            </a>
           </div>
         </Card>
 
@@ -228,7 +233,9 @@ export function ArsipRapatDetailView({
                     Absensi
                   </h3>
                   <p className="text-[12px] text-ink-muted">
-                    Tercatat otomatis dari klik Hadir, Izin, Sakit
+                    {rapat.fileDaftarHadir
+                      ? "Bukti daftar hadir bertanda tangan terunggah"
+                      : "Daftar hadir cetak (+ 2 baris kosong) & rekap kehadiran"}
                   </p>
                 </div>
               </div>
@@ -293,15 +300,20 @@ export function ArsipRapatDetailView({
               href={`/rapat/${rapat.id}`}
               className="flex-1 rounded-2xl bg-primary-50 py-2.5 text-center text-body-sm font-bold text-brand hover:bg-primary-100 transition-colors"
             >
-              Lihat Daftar Hadir
+              {rapat.fileDaftarHadir
+                ? "Lihat Daftar Hadir & Bukti"
+                : "Kelola Daftar Hadir"}
             </Link>
-            <Link
-              href={`/rapat/${rapat.id}`}
-              aria-label="Unduh daftar hadir"
+            <a
+              href={`/api/rapat/${rapat.id}/daftar-hadir-pdf`}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Unduh PDF daftar hadir"
+              title="Unduh PDF daftar hadir"
               className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-50 text-brand hover:bg-primary hover:text-white transition-colors"
             >
               <Download className="h-4 w-4" />
-            </Link>
+            </a>
           </div>
         </Card>
 
@@ -497,12 +509,14 @@ export function ArsipRapatDetailView({
         isOpen={previewUndanganOpen}
         onClose={() => setPreviewUndanganOpen(false)}
         data={{
+          rapatId: rapat.id,
           judulRapat: rapat.judulRapat,
           tanggal: rapat.tanggal,
           waktuMulai: rapat.waktuMulai,
           waktuSelesai: rapat.waktuSelesai,
           lokasi: rapat.lokasi,
           format: rapat.format,
+          deskripsiAgenda: rapat.deskripsiAgenda,
         }}
       />
 

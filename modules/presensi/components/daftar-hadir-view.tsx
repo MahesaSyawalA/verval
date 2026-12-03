@@ -1,8 +1,9 @@
 "use client";
 
-import { CheckSquare, Download, FileEdit } from "lucide-react";
+import { Download, FileCheck2, FileEdit, Upload } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { isPrivilegedRole, type UserRole } from "@/config/roles";
 import {
   Button,
   Card,
@@ -17,10 +18,12 @@ import {
   type StatusKehadiranType,
   useRapatDetail,
 } from "@/modules/rapat";
-import { IsiPresensiModal } from "./isi-presensi-modal";
+import { UploadDaftarHadirModal } from "./upload-daftar-hadir-modal";
 
 export interface DaftarHadirViewProps {
   rapatId: string;
+  currentUserId?: string;
+  currentUserRole?: UserRole;
 }
 
 const FILTER_TABS: Array<{
@@ -54,11 +57,15 @@ function formatClock(isoDate: string | null): string {
   return `${hh}:${mm}`;
 }
 
-export function DaftarHadirView({ rapatId }: DaftarHadirViewProps) {
+export function DaftarHadirView({
+  rapatId,
+  currentUserId,
+  currentUserRole,
+}: DaftarHadirViewProps) {
   const { data: rapat, isLoading, isError, error, refetch } =
     useRapatDetail(rapatId);
   const [activeTab, setActiveTab] = useState<"ALL" | StatusKehadiranType>("ALL");
-  const [presensiOpen, setPresensiOpen] = useState(false);
+  const [uploadBuktiOpen, setUploadBuktiOpen] = useState(false);
 
   const filteredPeserta = useMemo(() => {
     const all = rapat?.peserta ?? [];
@@ -123,14 +130,17 @@ export function DaftarHadirView({ rapatId }: DaftarHadirViewProps) {
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              {rapat.statusRapat === "Berlangsung" && (
+              {((currentUserRole && isPrivilegedRole(currentUserRole)) ||
+                (currentUserId && rapat.notulisId === currentUserId)) && (
                 <Button
                   variant="accent"
                   size="sm"
-                  leftIcon={<CheckSquare className="h-4 w-4" />}
-                  onClick={() => setPresensiOpen(true)}
+                  leftIcon={<Upload className="h-4 w-4" />}
+                  onClick={() => setUploadBuktiOpen(true)}
                 >
-                  Isi Presensi
+                  {rapat.fileDaftarHadir
+                    ? "Kelola Bukti & Rekap"
+                    : "Unggah Bukti Absensi"}
                 </Button>
               )}
               <Link href={`/rapat/${rapat.id}/notulensi`}>
@@ -142,16 +152,34 @@ export function DaftarHadirView({ rapatId }: DaftarHadirViewProps) {
                   Editor Notulensi
                 </Button>
               </Link>
-              <Button
-                variant="outline"
-                size="sm"
-                leftIcon={<Download className="h-4 w-4" />}
-                onClick={() => window.print()}
+              <a
+                href={`/api/rapat/${rapat.id}/daftar-hadir-pdf`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex h-9 items-center gap-1.5 rounded-2xl border border-border-default bg-card px-3.5 text-body-sm font-semibold text-ink hover:bg-primary-50 hover:text-brand transition-colors"
               >
-                Unduh PDF
-              </Button>
+                <Download className="h-4 w-4" />
+                <span>Unduh PDF Daftar Hadir</span>
+              </a>
             </div>
           </div>
+
+          {rapat.fileDaftarHadir && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-success-bg/70 px-4 py-3 text-body-sm">
+              <div className="flex items-center gap-2.5 text-success-ink font-semibold">
+                <FileCheck2 className="h-4 w-4 shrink-0" />
+                <span>Bukti daftar hadir bertanda tangan telah diunggah</span>
+              </div>
+              <a
+                href={`/api/storage/${rapat.fileDaftarHadir}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="rounded-xl bg-card px-3 py-1 text-[12px] font-bold text-brand hover:underline"
+              >
+                Lihat / Unduh Bukti
+              </a>
+            </div>
+          )}
 
           {/* Filter Tabs */}
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5 rounded-2xl bg-surface p-1.5">
@@ -370,15 +398,30 @@ export function DaftarHadirView({ rapatId }: DaftarHadirViewProps) {
                 {rapat.totalPeserta} dosen
               </dd>
             </div>
-            {rapat.kodePresensi && (
+            {(rapat.pesertaTambahan?.length ?? 0) > 0 && (
               <div className="flex items-center justify-between">
-                <dt className="text-ink-muted">Kode Presensi</dt>
-                <dd className="font-heading font-bold text-brand">
-                  {rapat.kodePresensi}
+                <dt className="text-ink-muted">Peserta Tambahan</dt>
+                <dd className="font-semibold text-ink">
+                  {rapat.pesertaTambahan.length} orang
                 </dd>
               </div>
             )}
           </dl>
+          {(rapat.pesertaTambahan?.length ?? 0) > 0 && (
+            <div className="rounded-2xl bg-surface p-3.5 space-y-1.5">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-ink-muted">
+                Peserta di Luar Undangan
+              </p>
+              <ul className="space-y-1 text-body-sm text-ink">
+                {rapat.pesertaTambahan.map((extra, idx) => (
+                  <li key={`${extra.nama}-${idx}`}>
+                    {idx + 1}. <span className="font-semibold">{extra.nama}</span>
+                    {extra.jabatan ? ` (${extra.jabatan})` : ""}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </Card>
 
         <Card className="p-6 space-y-4">
@@ -391,27 +434,28 @@ export function DaftarHadirView({ rapatId }: DaftarHadirViewProps) {
               A
             </span>
             <p className="text-[12px] text-ink leading-relaxed">
-              Jam tercatat otomatis saat dosen klik Hadir, Izin, atau Sakit.
-              Tersimpan sebagai bagian A di arsip rapat.
+              Unduh PDF daftar hadir (sudah dilengkapi 2 baris kosong untuk
+              peserta di luar undangan), tandatangani saat rapat, lalu unggah
+              kembali sebagai bukti sah bagian A di arsip.
             </p>
           </div>
 
-          <Button
-            variant="primary"
-            size="md"
-            fullWidth
-            leftIcon={<Download className="h-4 w-4" />}
-            onClick={() => window.print()}
+          <a
+            href={`/api/rapat/${rapat.id}/daftar-hadir-pdf`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-2xl bg-primary px-5 text-body-sm font-bold text-white hover:bg-primary-700 transition-colors"
           >
-            Unduh Daftar Hadir (PDF)
-          </Button>
+            <Download className="h-4 w-4" />
+            <span>Unduh Daftar Hadir (PDF)</span>
+          </a>
         </Card>
       </div>
 
-      <IsiPresensiModal
-        key={presensiOpen ? `presensi-${rapat.id}` : "presensi-closed"}
-        isOpen={presensiOpen}
-        onClose={() => setPresensiOpen(false)}
+      <UploadDaftarHadirModal
+        key={uploadBuktiOpen ? `bukti-absensi-${rapat.id}` : "bukti-absensi-closed"}
+        isOpen={uploadBuktiOpen}
+        onClose={() => setUploadBuktiOpen(false)}
         rapat={rapat}
       />
     </div>

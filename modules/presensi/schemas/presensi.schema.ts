@@ -34,3 +34,24 @@ export const submitPresensiSchema = z
   });
 
 export type SubmitPresensiInput = z.infer<typeof submitPresensiSchema>;
+
+export const pesertaStatusEntrySchema = z.object({
+  dosenId: z.string().trim().min(1),
+  statusKehadiran: z.enum(["Belum_Hadir", "Hadir", "Izin", "Sakit"]),
+  keteranganAbsen: z.string().trim().max(255).optional(),
+});
+
+export const pesertaTambahanEntrySchema = z.object({
+  nama: z.string().trim().min(1, "Nama peserta tambahan wajib diisi.").max(150),
+  jabatan: z.string().trim().max(150).optional(),
+});
+
+export const saveDaftarHadirBuktiSchema = z.object({
+  fileDaftarHadir: z.string().trim().nullable().optional(),
+  pesertaStatuses: z.array(pesertaStatusEntrySchema).default([]),
+  pesertaTambahan: z.array(pesertaTambahanEntrySchema).default([]),
+});
+
+export type SaveDaftarHadirBuktiInput = z.infer<
+  typeof saveDaftarHadirBuktiSchema
+>;

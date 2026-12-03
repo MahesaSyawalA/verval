@@ -36,7 +36,13 @@ async function RapatDetailContent({
     redirect("/login");
   }
 
-  return <DaftarHadirView rapatId={id} />;
+  return (
+    <DaftarHadirView
+      rapatId={id}
+      currentUserId={session.id}
+      currentUserRole={session.role}
+    />
+  );
 }
 
 export default function RapatDetailPage({ params }: RapatDetailPageProps) {

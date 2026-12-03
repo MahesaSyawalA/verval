@@ -3,6 +3,7 @@ import prisma from "@/lib/db";
 import { evaluateUangCompleteness } from "@/lib/utils";
 import type { CreateAgendaRapatInput } from "../schemas/rapat.schema";
 import type {
+  PesertaTambahanItem,
   RapatFilterParams,
   RapatItem,
   RapatUserOption,
@@ -51,6 +52,24 @@ function parseHHMMToUTCDate(timeStr: string): Date {
   return new Date(Date.UTC(1970, 0, 1, Number(hStr), Number(mStr), 0));
 }
 
+function parsePesertaTambahan(raw: unknown): PesertaTambahanItem[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter(
+      (item): item is { nama: string; jabatan?: string } =>
+        typeof item === "object" &&
+        item !== null &&
+        typeof (item as { nama?: unknown }).nama === "string" &&
+        (item as { nama: string }).nama.trim().length > 0,
+    )
+    .map((item) => ({
+      nama: item.nama.trim(),
+      ...(typeof item.jabatan === "string" && item.jabatan.trim()
+        ? { jabatan: item.jabatan.trim() }
+        : {}),
+    }));
+}
+
 export function mapRapatRecord(record: RapatRecordWithRelations): RapatItem {
   const waktuMulai = formatTimeField(record.waktu_mulai);
   const waktuSelesai = formatTimeField(record.waktu_selesai);
@@ -83,7 +102,8 @@ export function mapRapatRecord(record: RapatRecordWithRelations): RapatItem {
     record.metode_undangan === "Generate_Otomatis" ||
     Boolean(record.file_undangan);
   const hasAbsensi =
-    peserta.length > 0 && hadirCount + izinCount + sakitCount > 0;
+    Boolean(record.file_daftar_hadir) ||
+    (peserta.length > 0 && hadirCount + izinCount + sakitCount > 0);
   const hasFinalNotulensi = record.notulensi?.status_notulensi === "Final";
   const hasDokumentasi = record.dokumentasi.length > 0;
 
@@ -108,6 +128,8 @@ export function mapRapatRecord(record: RapatRecordWithRelations): RapatItem {
     isReminderActive: record.is_reminder_active,
     metodeUndangan: record.metode_undangan,
     fileUndangan: record.file_undangan,
+    fileDaftarHadir: record.file_daftar_hadir ?? null,
+    pesertaTambahan: parsePesertaTambahan(record.peserta_tambahan),
     statusRapat: record.status_rapat,
     notulisId: record.notulis_id,
     notulisNama: record.notulis.nama_lengkap,
@@ -181,6 +203,20 @@ export async function findRapatById(id: string): Promise<RapatItem | null> {
     include: rapatInclude,
   });
   return row ? mapRapatRecord(row) : null;
+}
+
+export async function findKaprodiSigner(): Promise<{
+  namaLengkap: string;
+  nip: string;
+}> {
+  const kaprodi = await prisma.users.findFirst({
+    where: { role: "Kaprodi" },
+    select: { nama_lengkap: true, nip: true },
+  });
+  return {
+    namaLengkap: kaprodi?.nama_lengkap ?? "M. Iqbal Ardimansyah, S.T., M.Kom.",
+    nip: kaprodi?.nip ?? "920190219910328101",
+  };
 }
 
 export async function findRapatUserOptions(): Promise<RapatUserOption[]> {

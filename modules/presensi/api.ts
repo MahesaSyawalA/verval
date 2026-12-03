@@ -1,5 +1,9 @@
 import { apiFetch } from "@/lib/http";
-import type { SubmitPresensiInput } from "./schemas/presensi.schema";
+import { uploadStoredFile } from "@/lib/upload-client";
+import type {
+  SaveDaftarHadirBuktiInput,
+  SubmitPresensiInput,
+} from "./schemas/presensi.schema";
 import type { PresensiSubmissionResult } from "./types";
 
 export async function submitPresensiRapatApi(
@@ -12,5 +16,27 @@ export async function submitPresensiRapatApi(
       method: "POST",
       body: JSON.stringify(input),
     },
+  );
+}
+
+export async function saveDaftarHadirBuktiApi(
+  rapatId: string,
+  input: SaveDaftarHadirBuktiInput,
+): Promise<{
+  data: { rapatId: string; fileDaftarHadir: string | null; updatedCount: number };
+}> {
+  return apiFetch(`/api/rapat/${rapatId}/presensi`, {
+    method: "PUT",
+    body: JSON.stringify(input),
+  });
+}
+
+export async function uploadDaftarHadirFileApi(
+  file: File,
+): Promise<{ path: string; fileName: string; size: number }> {
+  return uploadStoredFile(
+    file,
+    "absensi",
+    "Gagal mengunggah berkas daftar hadir bertanda tangan.",
   );
 }

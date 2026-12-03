@@ -68,6 +68,11 @@ export interface DokumentasiSnapshot {
   uploadedByNama?: string | null;
 }
 
+export interface PesertaTambahanItem {
+  nama: string;
+  jabatan?: string;
+}
+
 export interface RapatItem {
   id: string;
   judulRapat: string;
@@ -82,6 +87,8 @@ export interface RapatItem {
   isReminderActive: boolean;
   metodeUndangan: MetodeUndanganType;
   fileUndangan: string | null;
+  fileDaftarHadir: string | null;
+  pesertaTambahan: PesertaTambahanItem[];
   statusRapat: StatusRapatType;
   notulisId: string;
   notulisNama: string;
