@@ -10,6 +10,7 @@ import type {
 } from "../types";
 import {
   findAllRapat,
+  findKaprodiUserId,
   findRapatById,
   findRapatUserOptions,
   insertRapatRecord,
@@ -45,6 +46,7 @@ export interface RapatRepositoryDeps {
   findAll: typeof findAllRapat;
   findById: typeof findRapatById;
   findUserOptions: typeof findRapatUserOptions;
+  findKaprodiId?: typeof findKaprodiUserId;
   insert: typeof insertRapatRecord;
   updateStatus: typeof updateRapatStatusRecord;
   updateRecord?: typeof updateRapatRecord;
@@ -54,10 +56,37 @@ const defaultDeps: RapatRepositoryDeps = {
   findAll: findAllRapat,
   findById: findRapatById,
   findUserOptions: findRapatUserOptions,
+  findKaprodiId: findKaprodiUserId,
   insert: insertRapatRecord,
   updateStatus: updateRapatStatusRecord,
   updateRecord: updateRapatRecord,
 };
+
+/**
+ * Memastikan Kaprodi (sebagai pimpinan/pembuat rapat) selalu termasuk dalam daftar peserta
+ * agar kehadirannya ikut tercatat di halaman Daftar Hadir & Rekap Kehadiran.
+ */
+async function withKaprodiAsParticipant(
+  input: CreateAgendaRapatInput,
+  actor: { id: string; role: UserRole },
+  deps: RapatRepositoryDeps,
+): Promise<CreateAgendaRapatInput> {
+  const kaprodiId =
+    actor.role === "Kaprodi"
+      ? actor.id
+      : deps.findKaprodiId
+        ? await deps.findKaprodiId()
+        : null;
+
+  if (!kaprodiId || input.pesertaIds.includes(kaprodiId)) {
+    return input;
+  }
+
+  return {
+    ...input,
+    pesertaIds: [kaprodiId, ...input.pesertaIds],
+  };
+}
 
 export async function listRapatForUser(
   actor: { id: string; role: UserRole },
@@ -116,7 +145,8 @@ export async function createAgendaRapat(
       ? `undangan/undangan-${slug || "rapat"}.pdf`
       : (input.fileUndangan ?? null);
 
-  return deps.insert(input, kodePresensi, generatedFileUndangan);
+  const enrichedInput = await withKaprodiAsParticipant(input, actor, deps);
+  return deps.insert(enrichedInput, kodePresensi, generatedFileUndangan);
 }
 
 export async function changeRapatStatus(
@@ -162,6 +192,7 @@ export async function updateAgendaRapat(
       ? `undangan/undangan-${slug || "rapat"}.pdf`
       : (input.fileUndangan ?? null);
 
+  const enrichedInput = await withKaprodiAsParticipant(input, actor, deps);
   const updateFn = deps.updateRecord ?? updateRapatRecord;
-  return updateFn(rapatId, input, generatedFileUndangan);
+  return updateFn(rapatId, enrichedInput, generatedFileUndangan);
 }

@@ -66,8 +66,14 @@ export function CreateAgendaModal({
     () => editingRapat?.format ?? "Luring",
   );
   const [lokasi, setLokasi] = useState(() => editingRapat?.lokasi ?? "");
-  const [pesertaIds, setPesertaIds] = useState<string[]>(
-    () => editingRapat?.peserta.map((p) => p.dosenId) ?? [],
+  const kaprodiOption = userOptions.find((u) => u.role === "Kaprodi");
+  const kaprodiId = kaprodiOption?.id ?? null;
+
+  const withDefaultKaprodi = (ids: string[]) =>
+    kaprodiId && !ids.includes(kaprodiId) ? [kaprodiId, ...ids] : ids;
+
+  const [pesertaIds, setPesertaIds] = useState<string[]>(() =>
+    withDefaultKaprodi(editingRapat?.peserta.map((p) => p.dosenId) ?? []),
   );
   const [pesertaSelectValue, setPesertaSelectValue] = useState<string>("");
   const [notulisId, setNotulisId] = useState(
@@ -103,7 +109,9 @@ export function CreateAgendaModal({
       setWaktuSelesai(editingRapat?.waktuSelesai ?? "");
       setFormat(editingRapat?.format ?? "Luring");
       setLokasi(editingRapat?.lokasi ?? "");
-      setPesertaIds(editingRapat?.peserta.map((p) => p.dosenId) ?? []);
+      setPesertaIds(
+        withDefaultKaprodi(editingRapat?.peserta.map((p) => p.dosenId) ?? []),
+      );
       setPesertaSelectValue("");
       setNotulisId(editingRapat?.notulisId ?? "");
       setDeskripsiAgenda(editingRapat?.deskripsiAgenda ?? "");
@@ -113,9 +121,16 @@ export function CreateAgendaModal({
       setIsReminderActive(editingRapat?.isReminderActive ?? true);
       setErrorMessage(null);
     }
-  }, [isOpen, editingRapat]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, editingRapat, kaprodiId]);
 
-  const selectedPeserta = userOptions.filter((u) => pesertaIds.includes(u.id));
+  const selectedPeserta = userOptions
+    .filter((u) => pesertaIds.includes(u.id))
+    .sort((a, b) => {
+      if (a.role === "Kaprodi" && b.role !== "Kaprodi") return -1;
+      if (b.role === "Kaprodi" && a.role !== "Kaprodi") return 1;
+      return a.namaLengkap.localeCompare(b.namaLengkap, "id-ID");
+    });
 
   function handleAddPeserta(id: string) {
     if (!id) return;
@@ -128,6 +143,7 @@ export function CreateAgendaModal({
   }
 
   function handleRemovePeserta(id: string) {
+    if (kaprodiId && id === kaprodiId) return;
     setPesertaIds((prev) => prev.filter((item) => item !== id));
     setNotulisId((prev) => (prev === id ? "" : prev));
   }
@@ -329,10 +345,13 @@ export function CreateAgendaModal({
                     Pilih Semua ({userOptions.length})
                   </button>
                 )}
-                {selectedPeserta.length > 0 && (
+                {selectedPeserta.length > (kaprodiId ? 1 : 0) && (
                   <button
                     type="button"
-                    onClick={() => setPesertaIds([])}
+                    onClick={() => {
+                      setPesertaIds(kaprodiId ? [kaprodiId] : []);
+                      setNotulisId((prev) => (prev === kaprodiId ? prev : ""));
+                    }}
                     className="text-body-sm font-medium text-danger-ink hover:underline cursor-pointer"
                   >
                     Kosongkan
@@ -379,14 +398,20 @@ export function CreateAgendaModal({
                     {getInitials(p.namaLengkap).slice(0, 1)}
                   </span>
                   <span>{p.namaLengkap.split(",")[0]}</span>
-                  <button
-                    type="button"
-                    onClick={() => handleRemovePeserta(p.id)}
-                    className="text-ink-muted hover:text-danger-ink cursor-pointer transition-colors"
-                    aria-label={`Hapus ${p.namaLengkap}`}
-                  >
-                    <X className="h-3.5 w-3.5" />
-                  </button>
+                  {p.role === "Kaprodi" ? (
+                    <span className="rounded-full bg-primary-50 px-2 py-0.5 text-[10px] font-bold text-brand">
+                      Kaprodi
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => handleRemovePeserta(p.id)}
+                      className="text-ink-muted hover:text-danger-ink cursor-pointer transition-colors"
+                      aria-label={`Hapus ${p.namaLengkap}`}
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  )}
                 </span>
               ))}
 

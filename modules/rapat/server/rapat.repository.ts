@@ -91,6 +91,13 @@ export function mapRapatRecord(record: RapatRecordWithRelations): RapatItem {
     keteranganAbsen: p.keterangan_absen,
   }));
 
+  // Pastikan Kaprodi selalu tampil di urutan ke-1 (sinkron dengan PDF Daftar Hadir & Lampiran Notulensi)
+  peserta.sort((a, b) => {
+    if (a.dosenRole === "Kaprodi" && b.dosenRole !== "Kaprodi") return -1;
+    if (b.dosenRole === "Kaprodi" && a.dosenRole !== "Kaprodi") return 1;
+    return a.dosenNama.localeCompare(b.dosenNama, "id-ID");
+  });
+
   const hadirCount = peserta.filter((p) => p.statusKehadiran === "Hadir").length;
   const izinCount = peserta.filter((p) => p.statusKehadiran === "Izin").length;
   const sakitCount = peserta.filter((p) => p.statusKehadiran === "Sakit").length;
@@ -204,6 +211,14 @@ export async function findRapatById(id: string): Promise<RapatItem | null> {
     include: rapatInclude,
   });
   return row ? mapRapatRecord(row) : null;
+}
+
+export async function findKaprodiUserId(): Promise<string | null> {
+  const kaprodi = await prisma.users.findFirst({
+    where: { role: "Kaprodi" },
+    select: { id: true },
+  });
+  return kaprodi?.id ?? null;
 }
 
 export async function findKaprodiSigner(): Promise<{

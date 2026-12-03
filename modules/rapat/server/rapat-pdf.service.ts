@@ -960,8 +960,24 @@ export async function generateNotulensiPdf(
 
   y = drawAppendixHeader(page, y);
 
+  const kaprodiPeserta = rapat.peserta.find((p) => p.dosenRole === "Kaprodi");
+  const kaprodiKet = (() => {
+    if (!kaprodiPeserta) return "Hadir (Pimpinan Rapat)";
+    if (kaprodiPeserta.statusKehadiran === "Hadir") {
+      return kaprodiPeserta.keteranganAbsen
+        ? `Hadir (${kaprodiPeserta.keteranganAbsen})`
+        : "Hadir (Pimpinan Rapat)";
+    }
+    const statusLabel = formatAttendanceStatusLabel(
+      kaprodiPeserta.statusKehadiran,
+    );
+    return kaprodiPeserta.keteranganAbsen
+      ? `${statusLabel} (${kaprodiPeserta.keteranganAbsen})`
+      : statusLabel;
+  })();
+
   const appendixRows: Array<{ no: number; nama: string; ket: string }> = [
-    { no: 1, nama: kaprodi.namaLengkap, ket: "Hadir (Pimpinan Rapat)" },
+    { no: 1, nama: kaprodi.namaLengkap, ket: kaprodiKet },
   ];
   rapat.peserta
     .filter((p) => p.dosenRole !== "Kaprodi")
