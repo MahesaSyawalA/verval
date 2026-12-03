@@ -90,6 +90,7 @@ model users {
   rapat_notulis   rapat[]           @relation("RapatNotulis")
   peserta_rapat   peserta_rapat[]
   notulensi       notulensi[]
+  dokumentasi     dokumentasi[]
   notifikasi      notifikasi[]
 
   sso_auth_codes     sso_auth_codes[]
@@ -236,10 +237,14 @@ model dokumentasi {
   rapat_id    String  @db.Char(36)
   file_gambar String  @db.VarChar(255)
   caption     String? @db.VarChar(255)
+  uploaded_by String? @db.Char(36)
 
-  rapat rapat @relation(fields: [rapat_id], references: [id], onDelete: Cascade)
+  rapat    rapat  @relation(fields: [rapat_id], references: [id], onDelete: Cascade)
+  uploader users? @relation(fields: [uploaded_by], references: [id], onDelete: SetNull)
 
+  @@unique([rapat_id, uploaded_by])
   @@index([rapat_id])
+  @@index([uploaded_by])
 }
 
 model notifikasi {

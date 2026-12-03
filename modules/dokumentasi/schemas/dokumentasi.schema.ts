@@ -11,7 +11,8 @@ export const dokumentasiPhotoEntrySchema = z.object({
 export const saveDokumentasiSchema = z.object({
   photos: z
     .array(dokumentasiPhotoEntrySchema)
-    .min(1, "Minimal 1 foto dokumentasi harus dipilih."),
+    .min(1, "Minimal 1 foto dokumentasi harus dipilih.")
+    .max(1, "Setiap peserta hanya dapat mengunggah 1 foto dokumentasi per rapat."),
 });
 
 export type DokumentasiPhotoEntryInput = z.infer<

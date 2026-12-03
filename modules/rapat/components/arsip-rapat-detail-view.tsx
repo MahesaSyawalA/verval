@@ -1,23 +1,29 @@
 "use client";
 
-import { ChevronLeft, Download, Image as ImageIcon } from "lucide-react";
+import { ChevronLeft, Download, Image as ImageIcon, Pencil, ZoomIn } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
+import { isPrivilegedRole, type UserRole } from "@/config/roles";
 import {
   Button,
   Card,
   ErrorState,
+  ModalForm,
   Skeleton,
   StatusChip,
   UangBadge,
 } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { UploadDokumentasiModal } from "@/modules/dokumentasi";
-import { useRapatDetail } from "../hooks/use-rapat";
+import { useRapatDetail, useRapatList } from "../hooks/use-rapat";
+import type { DokumentasiSnapshot } from "../types";
+import { CreateAgendaModal } from "./create-agenda-modal";
 import { PreviewUndanganModal } from "./preview-undangan-modal";
 
 export interface ArsipRapatDetailViewProps {
   rapatId: string;
+  currentUserId?: string;
+  currentUserRole?: UserRole;
 }
 
 function formatLongDate(isoDate: string): string {
@@ -31,11 +37,23 @@ function formatLongDate(isoDate: string): string {
   });
 }
 
-export function ArsipRapatDetailView({ rapatId }: ArsipRapatDetailViewProps) {
+export function ArsipRapatDetailView({
+  rapatId,
+  currentUserId,
+  currentUserRole,
+}: ArsipRapatDetailViewProps) {
   const { data: rapat, isLoading, isError, error, refetch } =
     useRapatDetail(rapatId);
+  const { data: rapatListData } = useRapatList();
   const [previewUndanganOpen, setPreviewUndanganOpen] = useState(false);
+  const [editAgendaOpen, setEditAgendaOpen] = useState(false);
   const [uploadPhotoOpen, setUploadPhotoOpen] = useState(false);
+  const canEditAgenda = Boolean(
+    currentUserRole && isPrivilegedRole(currentUserRole),
+  );
+  const [lightboxPhoto, setLightboxPhoto] =
+    useState<DokumentasiSnapshot | null>(null);
+  const [brokenImages, setBrokenImages] = useState<Record<string, boolean>>({});
 
   if (isLoading) {
     return (
@@ -174,6 +192,18 @@ export function ArsipRapatDetailView({ rapatId }: ArsipRapatDetailViewProps) {
             >
               Lihat Undangan
             </button>
+            {canEditAgenda && (
+              <button
+                type="button"
+                onClick={() => setEditAgendaOpen(true)}
+                title="Edit agenda & peserta undangan"
+                aria-label="Edit agenda dan peserta undangan"
+                className="inline-flex h-10 items-center gap-1.5 rounded-2xl bg-surface px-3.5 text-body-sm font-bold text-ink hover:bg-primary-50 hover:text-brand transition-colors cursor-pointer"
+              >
+                <Pencil className="h-4 w-4" />
+                <span>Edit</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setPreviewUndanganOpen(true)}
@@ -364,28 +394,57 @@ export function ArsipRapatDetailView({ rapatId }: ArsipRapatDetailViewProps) {
             </div>
 
             {rapat.dokumentasi.length > 0 ? (
-              <div className="rounded-2xl bg-surface p-3.5">
-                <div className="grid grid-cols-4 gap-2.5">
-                  {[0, 1, 2, 3].map((slot) => {
-                    const doc = rapat.dokumentasi[slot];
+              <div className="rounded-2xl bg-surface p-3.5 space-y-2">
+                <div
+                  className={cn(
+                    "grid grid-cols-2 sm:grid-cols-4 gap-2.5",
+                    rapat.dokumentasi.length > 4 &&
+                      "max-h-[15.5rem] overflow-y-auto pr-1",
+                  )}
+                >
+                  {rapat.dokumentasi.map((doc) => {
+                    const isBroken = brokenImages[doc.id];
                     return (
-                      <div
-                        key={doc?.id ?? `slot-${slot}`}
-                        title={doc?.caption ?? "Foto dokumentasi rapat"}
-                        className={cn(
-                          "flex h-28 items-center justify-center rounded-2xl text-ink-muted",
-                          slot % 3 === 0
-                            ? "bg-secondary/40"
-                            : slot % 3 === 1
-                              ? "bg-accent/55"
-                              : "bg-primary-100",
-                        )}
+                      <button
+                        key={doc.id}
+                        type="button"
+                        onClick={() => setLightboxPhoto(doc)}
+                        title={
+                          doc.caption ||
+                          (doc.uploadedByNama
+                            ? `Diunggah oleh ${doc.uploadedByNama}`
+                            : "Foto dokumentasi rapat")
+                        }
+                        className="group relative flex h-28 w-full items-center justify-center overflow-hidden rounded-2xl border border-border-soft bg-card text-ink-muted transition-all hover:border-primary hover:ring-2 hover:ring-primary/15 cursor-pointer"
                       >
-                        <ImageIcon className="h-6 w-6" />
-                      </div>
+                        {!isBroken ? (
+                          /* eslint-disable-next-line @next/next/no-img-element */
+                          <img
+                            src={`/api/storage/${doc.fileGambar}`}
+                            alt={doc.caption ?? "Foto dokumentasi rapat"}
+                            onError={() =>
+                              setBrokenImages((prev) => ({
+                                ...prev,
+                                [doc.id]: true,
+                              }))
+                            }
+                            className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
+                          />
+                        ) : (
+                          <ImageIcon className="h-6 w-6" />
+                        )}
+                        <span className="pointer-events-none absolute inset-0 flex items-center justify-center bg-ink/0 opacity-0 transition-all group-hover:bg-ink/35 group-hover:opacity-100">
+                          <ZoomIn className="h-5 w-5 text-white" />
+                        </span>
+                      </button>
                     );
                   })}
                 </div>
+                {rapat.dokumentasi.length > 4 && (
+                  <p className="text-center text-[11px] text-ink-muted">
+                    Menampilkan {rapat.dokumentasi.length} foto · gulir untuk melihat semua
+                  </p>
+                )}
               </div>
             ) : (
               <div className="flex flex-col items-center justify-center rounded-2xl bg-surface px-4 py-8 text-center space-y-1.5">
@@ -401,13 +460,15 @@ export function ArsipRapatDetailView({ rapatId }: ArsipRapatDetailViewProps) {
           </div>
 
           <div className="flex items-center gap-2.5">
-            {rapat.dokumentasi.length > 0 ? (
+            {rapat.dokumentasi.some(
+              (d) => currentUserId && d.uploadedById === currentUserId,
+            ) ? (
               <button
                 type="button"
                 onClick={() => setUploadPhotoOpen(true)}
                 className="flex-1 rounded-2xl bg-primary-50 py-2.5 text-body-sm font-bold text-brand hover:bg-primary-100 transition-colors cursor-pointer"
               >
-                Lihat Galeri
+                Ganti Foto Saya
               </button>
             ) : (
               <button
@@ -418,14 +479,16 @@ export function ArsipRapatDetailView({ rapatId }: ArsipRapatDetailViewProps) {
                 Unggah Foto
               </button>
             )}
-            <button
-              type="button"
-              onClick={() => setUploadPhotoOpen(true)}
-              aria-label="Kelola foto dokumentasi"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-50 text-brand hover:bg-primary hover:text-white transition-colors cursor-pointer"
-            >
-              <Download className="h-4 w-4" />
-            </button>
+            {rapat.dokumentasi.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setLightboxPhoto(rapat.dokumentasi[0] ?? null)}
+                aria-label="Lihat foto dokumentasi"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-50 text-brand hover:bg-primary hover:text-white transition-colors cursor-pointer"
+              >
+                <ZoomIn className="h-4 w-4" />
+              </button>
+            )}
           </div>
         </Card>
       </div>
@@ -448,7 +511,69 @@ export function ArsipRapatDetailView({ rapatId }: ArsipRapatDetailViewProps) {
         isOpen={uploadPhotoOpen}
         onClose={() => setUploadPhotoOpen(false)}
         rapat={rapat}
+        currentUserId={currentUserId}
       />
+
+      {canEditAgenda && (
+        <CreateAgendaModal
+          key={editAgendaOpen ? `edit-agenda-${rapat.id}` : "edit-agenda-closed"}
+          isOpen={editAgendaOpen}
+          onClose={() => setEditAgendaOpen(false)}
+          userOptions={rapatListData?.userOptions ?? []}
+          editingRapat={rapat}
+        />
+      )}
+
+      <ModalForm
+        isOpen={Boolean(lightboxPhoto)}
+        onClose={() => setLightboxPhoto(null)}
+        title="Preview Foto Dokumentasi"
+        subtitle={
+          lightboxPhoto?.uploadedByNama
+            ? `Diunggah oleh ${lightboxPhoto.uploadedByNama}`
+            : rapat.judulRapat
+        }
+        size="lg"
+        footer={
+          lightboxPhoto ? (
+            <>
+              <Button
+                variant="outline"
+                size="md"
+                onClick={() => setLightboxPhoto(null)}
+              >
+                Tutup
+              </Button>
+              <a
+                href={`/api/storage/${lightboxPhoto.fileGambar}`}
+                download
+                className="inline-flex h-11 items-center justify-center gap-2 rounded-2xl bg-primary px-5 text-body-sm font-bold text-white hover:bg-primary-700 transition-colors"
+              >
+                <Download className="h-4 w-4" />
+                <span>Unduh Foto</span>
+              </a>
+            </>
+          ) : undefined
+        }
+      >
+        {lightboxPhoto && (
+          <div className="space-y-3">
+            <div className="overflow-hidden rounded-2xl border border-border-soft bg-surface flex items-center justify-center max-h-[60vh]">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={`/api/storage/${lightboxPhoto.fileGambar}`}
+                alt={lightboxPhoto.caption ?? "Foto dokumentasi rapat"}
+                className="max-h-[60vh] w-auto object-contain"
+              />
+            </div>
+            {lightboxPhoto.caption && (
+              <p className="rounded-xl bg-surface px-4 py-2.5 text-body-sm text-ink">
+                {lightboxPhoto.caption}
+              </p>
+            )}
+          </div>
+        )}
+      </ModalForm>
     </div>
   );
 }

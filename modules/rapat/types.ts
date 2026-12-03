@@ -64,6 +64,8 @@ export interface DokumentasiSnapshot {
   id: string;
   fileGambar: string;
   caption: string | null;
+  uploadedById?: string | null;
+  uploadedByNama?: string | null;
 }
 
 export interface RapatItem {

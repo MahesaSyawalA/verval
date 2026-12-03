@@ -8,6 +8,7 @@ import { Topbar } from "../topbar";
 // Mock next/navigation
 vi.mock("next/navigation", () => ({
   usePathname: () => "/dashboard",
+  useRouter: () => ({ push: vi.fn() }),
 }));
 
 // Mock notification dropdown

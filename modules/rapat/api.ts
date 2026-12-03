@@ -52,6 +52,16 @@ export async function updateRapatStatusApi(
   });
 }
 
+export async function updateAgendaRapatApi(
+  id: string,
+  input: CreateAgendaRapatInput,
+): Promise<{ data: RapatItem }> {
+  return apiFetch<{ data: RapatItem }>(`/api/rapat/${id}`, {
+    method: "PUT",
+    body: JSON.stringify(input),
+  });
+}
+
 export async function uploadUndanganFileApi(
   file: File,
 ): Promise<{ path: string; fileName: string; size: number }> {

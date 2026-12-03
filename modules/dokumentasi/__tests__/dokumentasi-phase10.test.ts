@@ -20,26 +20,37 @@ const BASE_CONTEXT: RapatDokumentasiContext = {
 function createMockDeps(
   overrides?: Partial<DokumentasiRepositoryDeps>,
 ): DokumentasiRepositoryDeps {
+  const byUser = new Map<string, { fileGambar: string; caption: string | null }>();
   return {
     findContext: vi.fn().mockResolvedValue(BASE_CONTEXT),
-    insertPhotos: vi
+    upsertUserPhoto: vi
       .fn()
       .mockImplementation(
-        async (rapatId: string, photos: DokumentasiPhotoEntryInput[]) =>
-          photos.map((p: DokumentasiPhotoEntryInput, idx: number) => ({
+        async (
+          rapatId: string,
+          userId: string,
+          photo: DokumentasiPhotoEntryInput,
+        ) => {
+          byUser.set(userId, {
+            fileGambar: photo.fileGambar,
+            caption: photo.caption ?? null,
+          });
+          return Array.from(byUser.entries()).map(([uid, val], idx) => ({
             id: `doc-${idx + 1}`,
             rapatId,
-            fileGambar: p.fileGambar,
-            caption: p.caption ?? null,
-          })),
+            fileGambar: val.fileGambar,
+            caption: val.caption,
+            uploadedById: uid,
+          }));
+        },
       ),
     ...overrides,
   };
 }
 
-describe("Phase 10 — Dokumentasi Foto Rapat", () => {
+describe("Phase 10 — Dokumentasi Foto Rapat (1 Foto per Peserta + Replace)", () => {
   describe("saveDokumentasiSchema", () => {
-    it("menerima daftar foto dokumentasi beserta caption", () => {
+    it("menerima 1 foto dokumentasi beserta caption", () => {
       const parsed = saveDokumentasiSchema.safeParse({
         photos: [
           {
@@ -51,24 +62,29 @@ describe("Phase 10 — Dokumentasi Foto Rapat", () => {
       expect(parsed.success).toBe(true);
     });
 
-    it("menolak apabila array photos kosong", () => {
-      const parsed = saveDokumentasiSchema.safeParse({
-        photos: [],
-      });
-      expect(parsed.success).toBe(false);
+    it("menolak apabila array photos kosong atau lebih dari 1 foto", () => {
+      expect(saveDokumentasiSchema.safeParse({ photos: [] }).success).toBe(false);
+      expect(
+        saveDokumentasiSchema.safeParse({
+          photos: [
+            { fileGambar: "dokumentasi/a.jpg" },
+            { fileGambar: "dokumentasi/b.jpg" },
+          ],
+        }).success,
+      ).toBe(false);
     });
   });
 
   describe("saveDokumentasiRapat service", () => {
-    it("menyimpan foto dokumentasi yang diunggah oleh notulis atau peserta rapat", async () => {
+    it("menyimpan 1 foto dan mengganti foto sebelumnya jika peserta yang sama mengunggah ulang", async () => {
       const deps = createMockDeps();
-      const res = await saveDokumentasiRapat(
+      const first = await saveDokumentasiRapat(
         "rapat-eval",
         {
           photos: [
             {
               fileGambar: "dokumentasi/IMG_2041.jpg",
-              caption: "Suasana rapat di Ruang Sidang B",
+              caption: "Foto awal",
             },
           ],
         },
@@ -76,8 +92,26 @@ describe("Phase 10 — Dokumentasi Foto Rapat", () => {
         deps,
       );
 
-      expect(res).toHaveLength(1);
-      expect(res[0].caption).toBe("Suasana rapat di Ruang Sidang B");
+      expect(first).toHaveLength(1);
+      expect(first[0].fileGambar).toBe("dokumentasi/IMG_2041.jpg");
+
+      const replaced = await saveDokumentasiRapat(
+        "rapat-eval",
+        {
+          photos: [
+            {
+              fileGambar: "dokumentasi/IMG_2099.jpg",
+              caption: "Foto pengganti",
+            },
+          ],
+        },
+        { id: "dosen-indira", role: "Dosen" },
+        deps,
+      );
+
+      expect(replaced).toHaveLength(1);
+      expect(replaced[0].fileGambar).toBe("dokumentasi/IMG_2099.jpg");
+      expect(replaced[0].caption).toBe("Foto pengganti");
     });
 
     it("menolak dosen yang tidak diundang ke rapat tersebut", async () => {

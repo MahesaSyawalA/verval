@@ -1,6 +1,6 @@
 import fs from "node:fs/promises";
 import path from "node:path";
-import { get, put } from "@vercel/blob";
+import { del, get, put } from "@vercel/blob";
 import { parseUploadPathname, sanitizeUploadFileName } from "./upload-rules";
 
 /**
@@ -72,4 +72,24 @@ export async function readStorageFile(relativePath: string): Promise<Buffer> {
   }
 
   return fs.readFile(fullPath);
+}
+
+/**
+ * Menghapus berkas lama di storage (mis. saat peserta mengganti foto dokumentasi).
+ * Tidak melempar error jika berkas memang sudah tidak ada.
+ */
+export async function deleteStorageFile(relativePath: string): Promise<void> {
+  if (!relativePath) return;
+
+  if (getStorageDriver() === "blob") {
+    if (!parseUploadPathname(relativePath)) return;
+    await del(relativePath).catch(() => {});
+    return;
+  }
+
+  const root = getStorageRoot();
+  const fullPath = path.resolve(/*turbopackIgnore: true*/ root, relativePath);
+  if (!fullPath.startsWith(root + path.sep)) return;
+
+  await fs.unlink(fullPath).catch(() => {});
 }

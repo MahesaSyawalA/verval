@@ -13,6 +13,7 @@ import {
   findRapatById,
   findRapatUserOptions,
   insertRapatRecord,
+  updateRapatRecord,
   updateRapatStatusRecord,
 } from "./rapat.repository";
 
@@ -46,6 +47,7 @@ export interface RapatRepositoryDeps {
   findUserOptions: typeof findRapatUserOptions;
   insert: typeof insertRapatRecord;
   updateStatus: typeof updateRapatStatusRecord;
+  updateRecord?: typeof updateRapatRecord;
 }
 
 const defaultDeps: RapatRepositoryDeps = {
@@ -54,6 +56,7 @@ const defaultDeps: RapatRepositoryDeps = {
   findUserOptions: findRapatUserOptions,
   insert: insertRapatRecord,
   updateStatus: updateRapatStatusRecord,
+  updateRecord: updateRapatRecord,
 };
 
 export async function listRapatForUser(
@@ -132,4 +135,33 @@ export async function changeRapatStatus(
 
   await getRapatDetail(rapatId, deps);
   return deps.updateStatus(rapatId, statusRapat);
+}
+
+export async function updateAgendaRapat(
+  rapatId: string,
+  input: CreateAgendaRapatInput,
+  actor: { id: string; role: UserRole },
+  deps: RapatRepositoryDeps = defaultDeps,
+): Promise<RapatItem> {
+  if (!isPrivilegedRole(actor.role)) {
+    throw new AppError(
+      "FORBIDDEN",
+      "Hanya Kaprodi atau Admin yang dapat mengubah agenda dan undangan rapat.",
+      403,
+    );
+  }
+
+  await getRapatDetail(rapatId, deps);
+
+  const slug = input.judulRapat
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+  const generatedFileUndangan =
+    input.metodeUndangan === "Generate_Otomatis"
+      ? `undangan/undangan-${slug || "rapat"}.pdf`
+      : (input.fileUndangan ?? null);
+
+  const updateFn = deps.updateRecord ?? updateRapatRecord;
+  return updateFn(rapatId, input, generatedFileUndangan);
 }

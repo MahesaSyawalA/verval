@@ -24,7 +24,16 @@ const rapatInclude = {
       pembuat: true,
     },
   },
-  dokumentasi: true,
+  dokumentasi: {
+    include: {
+      uploader: {
+        select: { nama_lengkap: true },
+      },
+    },
+    orderBy: {
+      id: "asc",
+    },
+  },
 } satisfies Prisma.rapatInclude;
 
 type RapatRecordWithRelations = Prisma.rapatGetPayload<{
@@ -120,6 +129,8 @@ export function mapRapatRecord(record: RapatRecordWithRelations): RapatItem {
       id: d.id,
       fileGambar: d.file_gambar,
       caption: d.caption,
+      uploadedById: d.uploaded_by,
+      uploadedByNama: d.uploader?.nama_lengkap ?? null,
     })),
     uangStatus,
     totalPeserta: peserta.length,
@@ -235,5 +246,69 @@ export async function updateRapatStatusRecord(
     data: { status_rapat: statusRapat },
     include: rapatInclude,
   });
+  return mapRapatRecord(updated);
+}
+
+/**
+ * Memperbarui detail agenda rapat & menyinkronkan daftar peserta undangan
+ * dengan `peserta_rapat` agar jumlah peserta undangan dan daftar hadir selalu konsisten.
+ * Status kehadiran peserta lama yang tetap diundang tetap dipertahankan.
+ */
+export async function updateRapatRecord(
+  id: string,
+  input: CreateAgendaRapatInput,
+  generatedFileUndangan: string | null,
+): Promise<RapatItem> {
+  const uniquePesertaIds = Array.from(
+    new Set([...input.pesertaIds, input.notulisId]),
+  );
+
+  const updated = await prisma.$transaction(async (tx) => {
+    const existingPeserta = await tx.peserta_rapat.findMany({
+      where: { rapat_id: id },
+      select: { dosen_id: true },
+    });
+    const existingIds = new Set(existingPeserta.map((p) => p.dosen_id));
+
+    const toRemove = existingPeserta
+      .map((p) => p.dosen_id)
+      .filter((dosenId) => !uniquePesertaIds.includes(dosenId));
+    const toAdd = uniquePesertaIds.filter((dosenId) => !existingIds.has(dosenId));
+
+    if (toRemove.length > 0) {
+      await tx.peserta_rapat.deleteMany({
+        where: { rapat_id: id, dosen_id: { in: toRemove } },
+      });
+    }
+
+    if (toAdd.length > 0) {
+      await tx.peserta_rapat.createMany({
+        data: toAdd.map((dosenId) => ({
+          rapat_id: id,
+          dosen_id: dosenId,
+          status_kehadiran: "Belum_Hadir",
+        })),
+      });
+    }
+
+    return tx.rapat.update({
+      where: { id },
+      data: {
+        judul_rapat: input.judulRapat,
+        tanggal: new Date(input.tanggal),
+        waktu_mulai: parseHHMMToUTCDate(input.waktuMulai),
+        waktu_selesai: parseHHMMToUTCDate(input.waktuSelesai),
+        format: input.format,
+        lokasi: input.lokasi,
+        deskripsi_agenda: input.deskripsiAgenda,
+        notulis_id: input.notulisId,
+        is_reminder_active: input.isReminderActive,
+        metode_undangan: input.metodeUndangan,
+        file_undangan: generatedFileUndangan,
+      },
+      include: rapatInclude,
+    });
+  });
+
   return mapRapatRecord(updated);
 }

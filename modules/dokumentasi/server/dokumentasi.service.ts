@@ -4,22 +4,23 @@ import type { SaveDokumentasiInput } from "../schemas/dokumentasi.schema";
 import type { DokumentasiPhotoItem } from "../types";
 import {
   findRapatDokumentasiContext,
-  insertDokumentasiPhotosRecord,
+  upsertDokumentasiPhotoForUser,
 } from "./dokumentasi.repository";
 
 export interface DokumentasiRepositoryDeps {
   findContext: typeof findRapatDokumentasiContext;
-  insertPhotos: typeof insertDokumentasiPhotosRecord;
+  upsertUserPhoto: typeof upsertDokumentasiPhotoForUser;
 }
 
 const defaultDeps: DokumentasiRepositoryDeps = {
   findContext: findRapatDokumentasiContext,
-  insertPhotos: insertDokumentasiPhotosRecord,
+  upsertUserPhoto: upsertDokumentasiPhotoForUser,
 };
 
 /**
- * Menyimpan foto dokumentasi rapat sebagai elemen G (Gambar) dari paket UANG.
- * Diizinkan bagi Kaprodi, Admin, Notulis rapat, atau peserta rapat.
+ * Menyimpan 1 foto dokumentasi rapat per pengguna sebagai elemen G (Gambar) dari paket UANG.
+ * Jika pengguna sudah pernah mengunggah sebelumnya, foto lama akan diganti (replace).
+ * Diizinkan bagi Kaprodi, Admin, Staff Kaprodi, Notulis rapat, atau peserta rapat.
  */
 export async function saveDokumentasiRapat(
   rapatId: string,
@@ -44,5 +45,14 @@ export async function saveDokumentasiRapat(
     );
   }
 
-  return deps.insertPhotos(rapatId, input.photos);
+  const singlePhoto = input.photos[0];
+  if (!singlePhoto) {
+    throw new AppError(
+      "BAD_REQUEST",
+      "Minimal 1 foto dokumentasi harus dipilih.",
+      400,
+    );
+  }
+
+  return deps.upsertUserPhoto(rapatId, actor.id, singlePhoto);
 }

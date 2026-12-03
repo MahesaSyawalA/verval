@@ -5,6 +5,7 @@ import {
   createAgendaRapatApi,
   fetchRapatDetailApi,
   fetchRapatListApi,
+  updateAgendaRapatApi,
   updateRapatStatusApi,
 } from "../api";
 import type { CreateAgendaRapatInput } from "../schemas/rapat.schema";
@@ -47,6 +48,18 @@ export function useUpdateRapatStatus(id: string) {
   return useMutation({
     mutationFn: (statusRapat: StatusRapatType) =>
       updateRapatStatusApi(id, statusRapat),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: RAPAT_QUERY_KEY });
+    },
+  });
+}
+
+export function useUpdateAgendaRapat(id: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (input: CreateAgendaRapatInput) =>
+      updateAgendaRapatApi(id, input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: RAPAT_QUERY_KEY });
     },

@@ -6,6 +6,7 @@ import {
   CheckSquare,
   Download,
   FileText,
+  Pencil,
   Plus,
   Users,
 } from "lucide-react";
@@ -24,6 +25,7 @@ import {
 import { cn } from "@/lib/utils";
 import { IsiPresensiModal } from "@/modules/presensi";
 import { useRapatList } from "../hooks/use-rapat";
+import type { RapatItem } from "../types";
 import {
   buildOverviewStats,
   dayBadge,
@@ -64,6 +66,7 @@ export function RapatOverviewView({
 }: RapatOverviewViewProps) {
   const { data, isLoading, isError, error, refetch } = useRapatList();
   const [createAgendaOpen, setCreateAgendaOpen] = useState(false);
+  const [editingRapat, setEditingRapat] = useState<RapatItem | null>(null);
   const [presensiRapatId, setPresensiRapatId] = useState<string | null>(null);
 
   const rapatList = useMemo(() => data?.data ?? [], [data?.data]);
@@ -258,6 +261,25 @@ export function RapatOverviewView({
                     </div>
 
                     <div className="flex items-center gap-2">
+                      {isKaprodiOrAdmin && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingRapat(rapat);
+                            setCreateAgendaOpen(true);
+                          }}
+                          title="Edit agenda & peserta undangan"
+                          className={cn(
+                            "inline-flex items-center gap-1 rounded-full px-3 py-1 text-[12px] font-bold transition-colors cursor-pointer",
+                            isOngoing
+                              ? "bg-white/20 text-white hover:bg-white/30"
+                              : "bg-surface text-ink-muted hover:bg-primary-50 hover:text-brand",
+                          )}
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                          <span>Edit</span>
+                        </button>
+                      )}
                       {isNotulis && (
                         <Link
                           href={`/rapat/${rapat.id}/notulensi`}
@@ -531,11 +553,19 @@ export function RapatOverviewView({
       </div>
 
       <CreateAgendaModal
-        key={createAgendaOpen ? `agenda-${rapatList.length}` : "agenda-closed"}
+        key={
+          createAgendaOpen
+            ? `agenda-${editingRapat?.id ?? "new"}-${rapatList.length}`
+            : "agenda-closed"
+        }
         isOpen={createAgendaOpen}
-        onClose={() => setCreateAgendaOpen(false)}
+        onClose={() => {
+          setCreateAgendaOpen(false);
+          setEditingRapat(null);
+        }}
         userOptions={userOptions}
         isLoadingUsers={isLoading}
+        editingRapat={editingRapat}
       />
 
       <IsiPresensiModal

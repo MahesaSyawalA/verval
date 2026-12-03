@@ -15,12 +15,13 @@ import {
 import { cn, getInitials } from "@/lib/utils";
 import { validateAndSanitizeForm } from "@/lib/security-client";
 import { uploadUndanganFileApi } from "../api";
-import { useCreateAgendaRapat } from "../hooks/use-rapat";
+import { useCreateAgendaRapat, useUpdateAgendaRapat } from "../hooks/use-rapat";
 import { createAgendaRapatSchema } from "../schemas/rapat.schema";
 import {
   FORMAT_RAPAT_VALUES,
   type FormatRapatType,
   type MetodeUndanganType,
+  type RapatItem,
   type RapatUserOption,
 } from "../types";
 import { PreviewUndanganModal } from "./preview-undangan-modal";
@@ -30,6 +31,7 @@ export interface CreateAgendaModalProps {
   onClose: () => void;
   userOptions: RapatUserOption[];
   isLoadingUsers?: boolean;
+  editingRapat?: RapatItem | null;
 }
 
 export function CreateAgendaModal({
@@ -37,49 +39,77 @@ export function CreateAgendaModal({
   onClose,
   userOptions,
   isLoadingUsers = false,
+  editingRapat = null,
 }: CreateAgendaModalProps) {
   const createMutation = useCreateAgendaRapat();
+  const updateMutation = useUpdateAgendaRapat(editingRapat?.id ?? "");
+  const isEditing = Boolean(editingRapat);
+  const isSubmitting = createMutation.isPending || updateMutation.isPending;
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  const [judulRapat, setJudulRapat] = useState("");
-  const [tanggal, setTanggal] = useState("");
-  const [waktuMulai, setWaktuMulai] = useState("");
-  const [waktuSelesai, setWaktuSelesai] = useState("");
-  const [format, setFormat] = useState<FormatRapatType>("Luring");
-  const [lokasi, setLokasi] = useState("");
-  const [pesertaIds, setPesertaIds] = useState<string[]>([]);
+  const [judulRapat, setJudulRapat] = useState(
+    () => editingRapat?.judulRapat ?? "",
+  );
+  const [tanggal, setTanggal] = useState(() =>
+    editingRapat?.tanggal ? editingRapat.tanggal.slice(0, 10) : "",
+  );
+  const [waktuMulai, setWaktuMulai] = useState(
+    () => editingRapat?.waktuMulai ?? "",
+  );
+  const [waktuSelesai, setWaktuSelesai] = useState(
+    () => editingRapat?.waktuSelesai ?? "",
+  );
+  const [format, setFormat] = useState<FormatRapatType>(
+    () => editingRapat?.format ?? "Luring",
+  );
+  const [lokasi, setLokasi] = useState(() => editingRapat?.lokasi ?? "");
+  const [pesertaIds, setPesertaIds] = useState<string[]>(
+    () => editingRapat?.peserta.map((p) => p.dosenId) ?? [],
+  );
   const [pesertaSelectValue, setPesertaSelectValue] = useState<string>("");
-  const [notulisId, setNotulisId] = useState<string>("");
+  const [notulisId, setNotulisId] = useState(
+    () => editingRapat?.notulisId ?? "",
+  );
+  const [deskripsiAgenda, setDeskripsiAgenda] = useState(
+    () => editingRapat?.deskripsiAgenda ?? "",
+  );
+  const [metodeUndangan, setMetodeUndangan] = useState<MetodeUndanganType>(
+    () => editingRapat?.metodeUndangan ?? "Generate_Otomatis",
+  );
+  const [fileUndangan, setFileUndangan] = useState<string>(
+    () => editingRapat?.fileUndangan ?? "",
+  );
+  const [uploadedFileName, setUploadedFileName] = useState<string>(
+    () => editingRapat?.fileUndangan?.split("/").pop() ?? "",
+  );
+  const [isUploading, setIsUploading] = useState(false);
+  const [isReminderActive, setIsReminderActive] = useState(
+    () => editingRapat?.isReminderActive ?? true,
+  );
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   useEffect(() => {
     if (isOpen) {
-      setJudulRapat("");
-      setTanggal("");
-      setWaktuMulai("");
-      setWaktuSelesai("");
-      setFormat("Luring");
-      setLokasi("");
-      setPesertaIds([]);
+      setJudulRapat(editingRapat?.judulRapat ?? "");
+      setTanggal(
+        editingRapat?.tanggal ? editingRapat.tanggal.slice(0, 10) : "",
+      );
+      setWaktuMulai(editingRapat?.waktuMulai ?? "");
+      setWaktuSelesai(editingRapat?.waktuSelesai ?? "");
+      setFormat(editingRapat?.format ?? "Luring");
+      setLokasi(editingRapat?.lokasi ?? "");
+      setPesertaIds(editingRapat?.peserta.map((p) => p.dosenId) ?? []);
       setPesertaSelectValue("");
-      setNotulisId("");
-      setDeskripsiAgenda("");
-      setMetodeUndangan("Generate_Otomatis");
-      setFileUndangan("");
-      setUploadedFileName("");
-      setIsReminderActive(true);
+      setNotulisId(editingRapat?.notulisId ?? "");
+      setDeskripsiAgenda(editingRapat?.deskripsiAgenda ?? "");
+      setMetodeUndangan(editingRapat?.metodeUndangan ?? "Generate_Otomatis");
+      setFileUndangan(editingRapat?.fileUndangan ?? "");
+      setUploadedFileName(editingRapat?.fileUndangan?.split("/").pop() ?? "");
+      setIsReminderActive(editingRapat?.isReminderActive ?? true);
       setErrorMessage(null);
     }
-  }, [isOpen]);
-
-  const [deskripsiAgenda, setDeskripsiAgenda] = useState("");
-  const [metodeUndangan, setMetodeUndangan] =
-    useState<MetodeUndanganType>("Generate_Otomatis");
-  const [fileUndangan, setFileUndangan] = useState<string>("");
-  const [uploadedFileName, setUploadedFileName] = useState<string>("");
-  const [isUploading, setIsUploading] = useState(false);
-  const [isReminderActive, setIsReminderActive] = useState(true);
-  const [previewOpen, setPreviewOpen] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  }, [isOpen, editingRapat]);
 
   const selectedPeserta = userOptions.filter((u) => pesertaIds.includes(u.id));
 
@@ -149,10 +179,17 @@ export function CreateAgendaModal({
     }
 
     try {
-      await createMutation.mutateAsync(parsed.data);
-      alertToast.success(
-        "Agenda rapat berhasil dijadwalkan dan undangan dikirim.",
-      );
+      if (isEditing) {
+        await updateMutation.mutateAsync(parsed.data);
+        alertToast.success(
+          "Agenda rapat & daftar peserta berhasil diperbarui.",
+        );
+      } else {
+        await createMutation.mutateAsync(parsed.data);
+        alertToast.success(
+          "Agenda rapat berhasil dijadwalkan dan undangan dikirim.",
+        );
+      }
       setPreviewOpen(false);
       onClose();
     } catch (err) {
@@ -167,8 +204,12 @@ export function CreateAgendaModal({
       <ModalForm
         isOpen={isOpen && !previewOpen}
         onClose={onClose}
-        title="Buat Agenda Rapat"
-        subtitle="Jadwalkan rapat dan undang peserta"
+        title={isEditing ? "Edit Agenda & Undangan Rapat" : "Buat Agenda Rapat"}
+        subtitle={
+          isEditing
+            ? "Perbarui jadwal, undangan, atau daftar peserta (otomatis sinkron dengan daftar hadir)"
+            : "Jadwalkan rapat dan undang peserta"
+        }
         size="lg"
         footer={
           <>
@@ -177,7 +218,7 @@ export function CreateAgendaModal({
               size="md"
               fullWidth
               onClick={onClose}
-              disabled={createMutation.isPending}
+              disabled={isSubmitting}
             >
               Batal
             </Button>
@@ -185,10 +226,10 @@ export function CreateAgendaModal({
               variant="primary"
               size="md"
               fullWidth
-              isLoading={createMutation.isPending}
+              isLoading={isSubmitting}
               onClick={() => void handleSubmit()}
             >
-              Simpan & Kirim Undangan
+              {isEditing ? "Simpan Perubahan" : "Simpan & Kirim Undangan"}
             </Button>
           </>
         }
@@ -490,7 +531,7 @@ export function CreateAgendaModal({
         isOpen={previewOpen}
         onClose={() => setPreviewOpen(false)}
         onConfirmSave={() => void handleSubmit()}
-        isSubmitting={createMutation.isPending}
+        isSubmitting={isSubmitting}
         data={{
           judulRapat,
           tanggal,

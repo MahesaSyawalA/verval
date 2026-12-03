@@ -36,7 +36,13 @@ async function ArsipDetailContent({
     redirect("/login");
   }
 
-  return <ArsipRapatDetailView rapatId={id} />;
+  return (
+    <ArsipRapatDetailView
+      rapatId={id}
+      currentUserId={session.id}
+      currentUserRole={session.role}
+    />
+  );
 }
 
 export default function ArsipDetailPage({ params }: ArsipDetailPageProps) {
