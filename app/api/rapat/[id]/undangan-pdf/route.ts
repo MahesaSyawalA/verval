@@ -2,8 +2,10 @@ import { NextResponse, type NextRequest } from "next/server";
 import { STAFF_ROLES } from "@/config/roles";
 import { handleRouteError } from "@/lib/http";
 import { requireServerSession } from "@/lib/session";
-import { generateUndanganPdf } from "@/modules/rapat/server/rapat-pdf.service";
-import { findKaprodiSigner } from "@/modules/rapat/server/rapat.repository";
+import {
+  generateUndanganPdf,
+  OFFICIAL_KAPRODI_SIGNER,
+} from "@/modules/rapat/server/rapat-pdf.service";
 import { getRapatDetailForUser } from "@/modules/rapat/server/rapat.service";
 
 interface RouteContext {
@@ -14,12 +16,9 @@ export async function GET(_request: NextRequest, context: RouteContext) {
   try {
     const session = await requireServerSession(STAFF_ROLES);
     const { id } = await context.params;
-    const [rapat, kaprodi] = await Promise.all([
-      getRapatDetailForUser(id, session),
-      findKaprodiSigner(),
-    ]);
+    const rapat = await getRapatDetailForUser(id, session);
 
-    const pdfBytes = await generateUndanganPdf(rapat, kaprodi);
+    const pdfBytes = await generateUndanganPdf(rapat, OFFICIAL_KAPRODI_SIGNER);
     const slug =
       rapat.judulRapat
         .toLowerCase()

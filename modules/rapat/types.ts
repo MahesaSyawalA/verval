@@ -76,6 +76,7 @@ export interface PesertaTambahanItem {
 export interface RapatItem {
   id: string;
   judulRapat: string;
+  nomorSurat: string | null;
   tanggal: string;
   waktuMulai: string;
   waktuSelesai: string;

@@ -50,6 +50,9 @@ export function CreateAgendaModal({
   const [judulRapat, setJudulRapat] = useState(
     () => editingRapat?.judulRapat ?? "",
   );
+  const [nomorSurat, setNomorSurat] = useState(
+    () => editingRapat?.nomorSurat ?? "",
+  );
   const [tanggal, setTanggal] = useState(() =>
     editingRapat?.tanggal ? editingRapat.tanggal.slice(0, 10) : "",
   );
@@ -92,6 +95,7 @@ export function CreateAgendaModal({
   useEffect(() => {
     if (isOpen) {
       setJudulRapat(editingRapat?.judulRapat ?? "");
+      setNomorSurat(editingRapat?.nomorSurat ?? "");
       setTanggal(
         editingRapat?.tanggal ? editingRapat.tanggal.slice(0, 10) : "",
       );
@@ -125,6 +129,7 @@ export function CreateAgendaModal({
 
   function handleRemovePeserta(id: string) {
     setPesertaIds((prev) => prev.filter((item) => item !== id));
+    setNotulisId((prev) => (prev === id ? "" : prev));
   }
 
   async function handleFileSelect(e: React.ChangeEvent<HTMLInputElement>) {
@@ -152,6 +157,7 @@ export function CreateAgendaModal({
 
     const sanitized = validateAndSanitizeForm({
       judulRapat,
+      nomorSurat: nomorSurat.trim() || undefined,
       tanggal,
       waktuMulai,
       waktuSelesai,
@@ -240,6 +246,14 @@ export function CreateAgendaModal({
             value={judulRapat}
             onChange={(e) => setJudulRapat(e.target.value)}
             placeholder="Evaluasi Kinerja Dosen Semester Ganjil"
+          />
+
+          <Input
+            label="Nomor Surat"
+            value={nomorSurat}
+            onChange={(e) => setNomorSurat(e.target.value)}
+            placeholder="360/UN40.C1.4.4/JM.01.03/2026"
+            helperText="Masukkan nomor surat resmi untuk ditampilkan pada surat undangan."
           />
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -384,19 +398,30 @@ export function CreateAgendaModal({
             </div>
           </div>
 
-          {/* Notulis */}
+          {/* Notulis (Hanya dari peserta yang diundang/dipilih) */}
           <div className="space-y-1.5">
             <Select
               id="select-notulis-rapat"
               label="Notulis"
               labelClassName="font-semibold"
               isLoading={isLoadingUsers || userOptions.length === 0}
+              disabled={selectedPeserta.length === 0}
               value={notulisId}
               onChange={(e) => setNotulisId(e.target.value)}
-              helperText="Dosen yang ditunjuk akan mengisi notulensi rapat ini."
+              helperText={
+                selectedPeserta.length === 0
+                  ? "Pilih minimal 1 peserta rapat di atas agar dapat menunjuk notulis."
+                  : `Menampilkan ${selectedPeserta.length} peserta yang diundang untuk dipilih sebagai notulis.`
+              }
               options={[
-                { value: "", label: "-- Pilih Notulis Rapat --" },
-                ...userOptions.map((u) => ({
+                {
+                  value: "",
+                  label:
+                    selectedPeserta.length === 0
+                      ? "-- Pilih peserta rapat terlebih dahulu --"
+                      : "-- Pilih Notulis Rapat --",
+                },
+                ...selectedPeserta.map((u) => ({
                   value: u.id,
                   label: u.namaLengkap,
                 })),
@@ -535,6 +560,7 @@ export function CreateAgendaModal({
         data={{
           rapatId: editingRapat?.id,
           judulRapat,
+          nomorSurat: nomorSurat.trim() || undefined,
           tanggal,
           waktuMulai,
           waktuSelesai,

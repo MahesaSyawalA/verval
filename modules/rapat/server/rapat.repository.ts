@@ -117,6 +117,7 @@ export function mapRapatRecord(record: RapatRecordWithRelations): RapatItem {
   return {
     id: record.id,
     judulRapat: record.judul_rapat,
+    nomorSurat: record.nomor_surat ?? null,
     tanggal: record.tanggal.toISOString(),
     waktuMulai,
     waktuSelesai,
@@ -248,6 +249,7 @@ export async function insertRapatRecord(
   const created = await prisma.rapat.create({
     data: {
       judul_rapat: input.judulRapat,
+      nomor_surat: input.nomorSurat || null,
       tanggal: new Date(input.tanggal),
       waktu_mulai: parseHHMMToUTCDate(input.waktuMulai),
       waktu_selesai: parseHHMMToUTCDate(input.waktuSelesai),
@@ -331,6 +333,7 @@ export async function updateRapatRecord(
       where: { id },
       data: {
         judul_rapat: input.judulRapat,
+        nomor_surat: input.nomorSurat || null,
         tanggal: new Date(input.tanggal),
         waktu_mulai: parseHHMMToUTCDate(input.waktuMulai),
         waktu_selesai: parseHHMMToUTCDate(input.waktuSelesai),

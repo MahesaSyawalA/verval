@@ -13,5 +13,6 @@ export * from "./uang-badge";
 export * from "./data-table";
 export * from "./pagination";
 export * from "./modal-form";
+export * from "./confirm-dialog";
 export * from "./states";
 export * from "./form-skeleton";

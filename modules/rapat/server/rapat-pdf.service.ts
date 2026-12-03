@@ -8,6 +8,12 @@ export interface KaprodiSignerInfo {
   nip: string;
 }
 
+/** Penanda tangan resmi Prodi RPL UPI Cibiru (statis sesuai sampel resmi). */
+export const OFFICIAL_KAPRODI_SIGNER: KaprodiSignerInfo = {
+  namaLengkap: "M. Iqbal Ardimansyah, S.T., M.Kom.",
+  nip: "920190219910328101",
+};
+
 const A4_WIDTH = 595.28;
 const A4_HEIGHT = 841.89;
 const MARGIN_X = 56;
@@ -188,7 +194,7 @@ export function buildNomorSurat(rapat: RapatItem): string {
  */
 export async function generateUndanganPdf(
   rapat: RapatItem,
-  kaprodi: KaprodiSignerInfo,
+  kaprodi: KaprodiSignerInfo = OFFICIAL_KAPRODI_SIGNER,
   options?: { nomorSurat?: string; tanggalSurat?: Date },
 ): Promise<Uint8Array> {
   const pdfDoc = await PDFDocument.create();
@@ -201,7 +207,10 @@ export async function generateUndanganPdf(
 
   const fontSize = 11;
   const lineHeight = 16;
-  const nomorSurat = options?.nomorSurat ?? buildNomorSurat(rapat);
+  const nomorSurat =
+    options?.nomorSurat?.trim() ||
+    rapat.nomorSurat?.trim() ||
+    buildNomorSurat(rapat);
   const tanggalSuratStr = formatShortIndonesianDate(
     options?.tanggalSurat ?? new Date(),
   );
@@ -364,7 +373,7 @@ export async function generateUndanganPdf(
  */
 export async function generateDaftarHadirPdf(
   rapat: RapatItem,
-  kaprodi: KaprodiSignerInfo,
+  kaprodi: KaprodiSignerInfo = OFFICIAL_KAPRODI_SIGNER,
   blankRowsCount: number = 2,
 ): Promise<Uint8Array> {
   const pdfDoc = await PDFDocument.create();
@@ -474,11 +483,17 @@ export async function generateDaftarHadirPdf(
 
   y = drawTableHeader(page, y);
 
-  // Gabungkan peserta undangan + peserta tambahan (jika sudah dicatat) + baris kosong
-  const rows: Array<{ no: number; nama: string }> = [];
-  rapat.peserta.forEach((p, idx) => {
-    rows.push({ no: idx + 1, nama: p.dosenNama });
-  });
+  // Baris 1 selalu Kaprodi RPL resmi (M. Iqbal Ardimansyah, S.T., M.Kom.),
+  // diikuti peserta undangan lainnya (tanpa duplikasi Kaprodi), peserta tambahan,
+  // lalu 2 baris kosong bernomor untuk peserta di luar undangan (mis. Direktur).
+  const rows: Array<{ no: number; nama: string }> = [
+    { no: 1, nama: kaprodi.namaLengkap },
+  ];
+  rapat.peserta
+    .filter((p) => p.dosenRole !== "Kaprodi")
+    .forEach((p) => {
+      rows.push({ no: rows.length + 1, nama: p.dosenNama });
+    });
   (rapat.pesertaTambahan ?? []).forEach((extra) => {
     const label = extra.jabatan ? `${extra.nama} (${extra.jabatan})` : extra.nama;
     rows.push({ no: rows.length + 1, nama: label });

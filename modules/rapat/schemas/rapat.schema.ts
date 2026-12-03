@@ -15,6 +15,11 @@ export function parseTimeToMinutes(timeStr: string): number | null {
 export const createAgendaRapatSchema = z
   .object({
     judulRapat: z.string().trim().min(3, "Judul rapat minimal 3 karakter."),
+    nomorSurat: z
+      .string()
+      .trim()
+      .max(100, "Nomor surat maksimal 100 karakter.")
+      .optional(),
     tanggal: z.string().trim().min(1, "Tanggal rapat wajib diisi."),
     waktuMulai: z
       .string()

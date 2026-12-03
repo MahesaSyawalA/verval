@@ -10,6 +10,7 @@ import type { RapatItem } from "../types";
 const SAMPLE_RAPAT: RapatItem = {
   id: "rapat-360-test",
   judulRapat: "Rapat Penyusunan Dokumen ASIIN Prodi RPL",
+  nomorSurat: "360/UN40.C1.4.4/JM.01.03/2026",
   tanggal: "2026-12-04T00:00:00.000Z",
   waktuMulai: "09:00",
   waktuSelesai: "11:00",
