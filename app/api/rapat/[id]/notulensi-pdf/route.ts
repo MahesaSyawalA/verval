@@ -12,7 +12,7 @@ interface RouteContext {
   params: Promise<{ id: string }>;
 }
 
-export async function GET(_request: NextRequest, context: RouteContext) {
+export async function GET(request: NextRequest, context: RouteContext) {
   try {
     const session = await requireServerSession(STAFF_ROLES);
     const { id } = await context.params;
@@ -24,12 +24,13 @@ export async function GET(_request: NextRequest, context: RouteContext) {
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, "-")
         .replace(/^-|-$/g, "") || "rapat";
+    const isDownload = request.nextUrl.searchParams.get("download") === "1";
 
     return new NextResponse(Buffer.from(pdfBytes), {
       status: 200,
       headers: {
         "Content-Type": "application/pdf",
-        "Content-Disposition": `inline; filename="notulensi-${slug}.pdf"`,
+        "Content-Disposition": `${isDownload ? "attachment" : "inline"}; filename="notulensi-${slug}.pdf"`,
         "Cache-Control": "private, no-store",
       },
     });

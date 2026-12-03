@@ -1,6 +1,6 @@
 "use client";
 
-import { Download } from "lucide-react";
+import { Download, Eye } from "lucide-react";
 import { useState } from "react";
 import {
   Alert,
@@ -19,7 +19,11 @@ import {
 } from "@/lib/rich-text";
 import { cn, getInitials } from "@/lib/utils";
 import { UploadDokumentasiModal } from "@/modules/dokumentasi";
-import { type RapatItem, useRapatDetail } from "@/modules/rapat";
+import {
+  PreviewNotulensiModal,
+  type RapatItem,
+  useRapatDetail,
+} from "@/modules/rapat";
 import { useSaveNotulensi } from "../hooks/use-notulensi";
 import { saveNotulensiSchema } from "../schemas/notulensi.schema";
 import type { StatusNotulensiType } from "../types";
@@ -66,6 +70,7 @@ function NotulensiEditorForm({
   );
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
+  const [previewOpen, setPreviewOpen] = useState(false);
 
   const currentStatus: StatusNotulensiType =
     rapat.notulensi?.statusNotulensi ?? "Draf";
@@ -135,14 +140,21 @@ function NotulensiEditorForm({
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setPreviewOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-full border border-border-default bg-card px-3.5 py-1.5 text-[12px] font-semibold text-ink hover:bg-primary-50 hover:text-brand transition-colors cursor-pointer"
+              >
+                <Eye className="h-3.5 w-3.5" />
+                Preview PDF
+              </button>
               <a
-                href={`/api/rapat/${rapat.id}/notulensi-pdf`}
-                target="_blank"
-                rel="noopener noreferrer"
+                href={`/api/rapat/${rapat.id}/notulensi-pdf?download=1`}
+                download
                 className="inline-flex items-center gap-1.5 rounded-full bg-primary-50 px-3.5 py-1.5 text-[12px] font-semibold text-brand hover:bg-primary hover:text-white transition-colors"
               >
                 <Download className="h-3.5 w-3.5" />
-                Unduh PDF Notulensi
+                Unduh PDF
               </a>
               <StatusChip
                 status={currentStatus}
@@ -431,6 +443,20 @@ function NotulensiEditorForm({
           </div>
         </Card>
       </div>
+
+      <PreviewNotulensiModal
+        key={previewOpen ? "notulensi-preview-open" : "notulensi-preview-closed"}
+        isOpen={previewOpen}
+        onClose={() => setPreviewOpen(false)}
+        rapat={rapat}
+        draftOverride={{
+          agendaPembahasan,
+          halDibahas,
+          keputusan,
+          tindakLanjut,
+        }}
+        defaultTab="dokumen"
+      />
     </div>
   );
 }

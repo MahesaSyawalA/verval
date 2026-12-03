@@ -3,6 +3,7 @@ export * from "./schemas/rapat.schema";
 export * from "./api";
 export * from "./hooks/use-rapat";
 export * from "./components/preview-undangan-modal";
+export * from "./components/preview-notulensi-modal";
 export * from "./components/create-agenda-modal";
 export * from "./components/rapat-overview-view";
 export * from "./components/arsip-rapat-list-view";

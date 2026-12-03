@@ -19,6 +19,7 @@ import { UploadDokumentasiModal } from "@/modules/dokumentasi";
 import { useRapatDetail, useRapatList } from "../hooks/use-rapat";
 import type { DokumentasiSnapshot } from "../types";
 import { CreateAgendaModal } from "./create-agenda-modal";
+import { PreviewNotulensiModal } from "./preview-notulensi-modal";
 import { PreviewUndanganModal } from "./preview-undangan-modal";
 
 export interface ArsipRapatDetailViewProps {
@@ -47,6 +48,7 @@ export function ArsipRapatDetailView({
     useRapatDetail(rapatId);
   const { data: rapatListData } = useRapatList();
   const [previewUndanganOpen, setPreviewUndanganOpen] = useState(false);
+  const [previewNotulensiOpen, setPreviewNotulensiOpen] = useState(false);
   const [editAgendaOpen, setEditAgendaOpen] = useState(false);
   const [uploadPhotoOpen, setUploadPhotoOpen] = useState(false);
   const canEditAgenda = Boolean(
@@ -369,16 +371,22 @@ export function ArsipRapatDetailView({
           </div>
 
           <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => setPreviewNotulensiOpen(true)}
+              className="flex-1 rounded-2xl bg-primary-50 py-2.5 text-center text-body-sm font-bold text-brand hover:bg-primary-100 transition-colors cursor-pointer"
+            >
+              Preview Notulensi
+            </button>
             <Link
               href={`/rapat/${rapat.id}/notulensi`}
-              className="flex-1 rounded-2xl bg-primary-50 py-2.5 text-center text-body-sm font-bold text-brand hover:bg-primary-100 transition-colors"
+              className="inline-flex h-10 items-center rounded-2xl bg-surface px-3.5 text-body-sm font-bold text-ink hover:bg-primary-50 hover:text-brand transition-colors"
             >
-              Baca Notulensi
+              Editor
             </Link>
             <a
-              href={`/api/rapat/${rapat.id}/notulensi-pdf`}
-              target="_blank"
-              rel="noopener noreferrer"
+              href={`/api/rapat/${rapat.id}/notulensi-pdf?download=1`}
+              download
               aria-label="Unduh PDF notulensi"
               title="Unduh PDF Notulensi Rapat"
               className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-50 text-brand hover:bg-primary hover:text-white transition-colors"
@@ -527,6 +535,18 @@ export function ArsipRapatDetailView({
           format: rapat.format,
           deskripsiAgenda: rapat.deskripsiAgenda,
         }}
+      />
+
+      <PreviewNotulensiModal
+        key={
+          previewNotulensiOpen
+            ? "arsip-notulensi-preview-open"
+            : "arsip-notulensi-preview-closed"
+        }
+        isOpen={previewNotulensiOpen}
+        onClose={() => setPreviewNotulensiOpen(false)}
+        rapat={rapat}
+        defaultTab="pdf"
       />
 
       <UploadDokumentasiModal
