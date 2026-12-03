@@ -204,7 +204,7 @@ export function NotificationDropdown({
                             }}
                             className="inline-flex items-center justify-center rounded-full bg-accent px-3 py-1 text-[11px] font-semibold text-on-accent hover:bg-accent-500 transition-colors"
                           >
-                            Isi Presensi
+                            Lihat Jadwal
                           </Link>
                         ) : null}
                       </div>

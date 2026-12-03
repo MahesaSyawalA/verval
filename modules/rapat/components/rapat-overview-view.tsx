@@ -23,7 +23,6 @@ import {
   UangBadge,
 } from "@/components/ui";
 import { cn } from "@/lib/utils";
-import { IsiPresensiModal } from "@/modules/presensi";
 import { useRapatList } from "../hooks/use-rapat";
 import type { RapatItem } from "../types";
 import {
@@ -38,7 +37,6 @@ import { CreateAgendaModal } from "./create-agenda-modal";
 export interface RapatOverviewViewProps {
   userId: string;
   userRole: UserRole;
-  onOpenPresensiModal?: (rapatId: string) => void;
 }
 
 function attendanceLabel(status: string | undefined): string {
@@ -62,12 +60,10 @@ function formatShortDate(isoDate: string): string {
 export function RapatOverviewView({
   userId,
   userRole,
-  onOpenPresensiModal,
 }: RapatOverviewViewProps) {
   const { data, isLoading, isError, error, refetch } = useRapatList();
   const [createAgendaOpen, setCreateAgendaOpen] = useState(false);
   const [editingRapat, setEditingRapat] = useState<RapatItem | null>(null);
-  const [presensiRapatId, setPresensiRapatId] = useState<string | null>(null);
 
   const rapatList = useMemo(() => data?.data ?? [], [data?.data]);
   const userOptions = useMemo(
@@ -82,17 +78,6 @@ export function RapatOverviewView({
       rapatList.find((r) => r.statusRapat === "Berlangsung") ?? rapatList[0],
     [rapatList],
   );
-
-  const selectedPresensiRapat = useMemo(
-    () =>
-      rapatList.find((r) => r.id === presensiRapatId) ?? activeRapat ?? null,
-    [rapatList, presensiRapatId, activeRapat],
-  );
-
-  function handleOpenPresensi(rapatId: string) {
-    onOpenPresensiModal?.(rapatId);
-    setPresensiRapatId(rapatId);
-  }
 
   const now = useMemo(() => new Date(), []);
   const stats = useMemo(
@@ -295,13 +280,12 @@ export function RapatOverviewView({
                       )}
 
                       {isOngoing ? (
-                        <button
-                          type="button"
-                          onClick={() => handleOpenPresensi(rapat.id)}
-                          className="rounded-full bg-accent px-4 py-1 text-body-sm font-bold text-on-accent hover:bg-accent-500 cursor-pointer"
+                        <Link
+                          href={`/rapat/${rapat.id}`}
+                          className="rounded-full bg-accent px-4 py-1 text-body-sm font-bold text-on-accent hover:bg-accent-500 transition-colors"
                         >
-                          {isKaprodiOrAdmin ? "Berlangsung" : "Isi Presensi"}
-                        </button>
+                          Daftar Hadir
+                        </Link>
                       ) : rapat.statusRapat === "Selesai" ? (
                         <StatusChip
                           status={
@@ -434,28 +418,6 @@ export function RapatOverviewView({
                 </button>
               )}
 
-              <button
-                type="button"
-                onClick={() => {
-                  if (activeRapat) {
-                    handleOpenPresensi(activeRapat.id);
-                  }
-                }}
-                className="flex w-full items-center gap-3.5 rounded-2xl bg-primary p-4 text-left text-white hover:bg-primary-700 transition-colors cursor-pointer"
-              >
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-card text-brand">
-                  <CheckSquare className="h-5 w-5" />
-                </span>
-                <div>
-                  <p className="font-heading text-body-md font-bold">
-                    Isi Presensi
-                  </p>
-                  <p className="text-[12px] text-white/80">
-                    Klik hadir &middot; rapat berlangsung
-                  </p>
-                </div>
-              </button>
-
               {!isKaprodiOrAdmin && (
                 <div className="flex w-full items-center gap-3.5 rounded-2xl bg-primary p-4 text-left text-white">
                   <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-card text-brand">
@@ -566,13 +528,6 @@ export function RapatOverviewView({
         userOptions={userOptions}
         isLoadingUsers={isLoading}
         editingRapat={editingRapat}
-      />
-
-      <IsiPresensiModal
-        key={presensiRapatId ? `presensi-${presensiRapatId}` : "presensi-closed"}
-        isOpen={Boolean(presensiRapatId)}
-        onClose={() => setPresensiRapatId(null)}
-        rapat={selectedPresensiRapat}
       />
     </div>
   );
