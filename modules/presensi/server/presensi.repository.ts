@@ -1,4 +1,6 @@
 import prisma from "@/lib/db";
+import { deleteStorageFile } from "@/lib/storage";
+import type { SaveDaftarHadirBuktiInput } from "../schemas/presensi.schema";
 import type {
   MetodePresensiType,
   PresensiSubmissionResult,
@@ -84,5 +86,78 @@ export async function upsertPesertaPresensiRecord(params: {
     metodePresensi: updated.metode_presensi ?? params.metodePresensi,
     waktuPresensi: (updated.waktu_presensi ?? now).toISOString(),
     keteranganAbsen: updated.keterangan_absen,
+  };
+}
+
+export async function findRapatDaftarHadirMeta(rapatId: string) {
+  const row = await prisma.rapat.findUnique({
+    where: { id: rapatId },
+    select: {
+      id: true,
+      judul_rapat: true,
+      notulis_id: true,
+      file_daftar_hadir: true,
+      peserta_rapat: {
+        select: { dosen_id: true, status_kehadiran: true },
+      },
+    },
+  });
+  if (!row) return null;
+  return {
+    rapatId: row.id,
+    judulRapat: row.judul_rapat,
+    notulisId: row.notulis_id,
+    fileDaftarHadir: row.file_daftar_hadir,
+    existingHadirDosenIds: row.peserta_rapat
+      .filter((p) => p.status_kehadiran === "Hadir")
+      .map((p) => p.dosen_id),
+  };
+}
+
+export async function saveDaftarHadirBuktiRecord(
+  rapatId: string,
+  input: SaveDaftarHadirBuktiInput,
+  previousFileDaftarHadir: string | null,
+): Promise<{ rapatId: string; fileDaftarHadir: string | null; updatedCount: number }> {
+  const now = new Date();
+  const nextFile =
+    input.fileDaftarHadir !== undefined
+      ? input.fileDaftarHadir || null
+      : previousFileDaftarHadir;
+
+  await prisma.$transaction(async (tx) => {
+    await tx.rapat.update({
+      where: { id: rapatId },
+      data: {
+        file_daftar_hadir: nextFile,
+        peserta_tambahan: input.pesertaTambahan,
+      },
+    });
+
+    for (const item of input.pesertaStatuses) {
+      await tx.peserta_rapat.updateMany({
+        where: { rapat_id: rapatId, dosen_id: item.dosenId },
+        data: {
+          status_kehadiran: item.statusKehadiran,
+          metode_presensi:
+            item.statusKehadiran === "Belum_Hadir" ? null : "Manual",
+          waktu_presensi: item.statusKehadiran === "Belum_Hadir" ? null : now,
+          keterangan_absen: item.keteranganAbsen || null,
+        },
+      });
+    }
+  });
+
+  if (
+    previousFileDaftarHadir &&
+    nextFile !== previousFileDaftarHadir
+  ) {
+    await deleteStorageFile(previousFileDaftarHadir);
+  }
+
+  return {
+    rapatId,
+    fileDaftarHadir: nextFile,
+    updatedCount: input.pesertaStatuses.length,
   };
 }

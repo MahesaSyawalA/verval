@@ -1,10 +1,15 @@
-import type { UserRole } from "@/config/roles";
+import { isPrivilegedRole, type UserRole } from "@/config/roles";
 import { AppError } from "@/lib/http";
 import { recordMeetingAttendanceForTargetT03 } from "@/modules/tiket/server/tiket.service";
-import type { SubmitPresensiInput } from "../schemas/presensi.schema";
+import type {
+  SaveDaftarHadirBuktiInput,
+  SubmitPresensiInput,
+} from "../schemas/presensi.schema";
 import type { PresensiSubmissionResult } from "../types";
 import {
+  findRapatDaftarHadirMeta,
   findRapatPresensiContext,
+  saveDaftarHadirBuktiRecord,
   upsertPesertaPresensiRecord,
 } from "./presensi.repository";
 
@@ -105,4 +110,55 @@ export async function submitPresensiRapat(
   }
 
   return result;
+}
+
+/**
+ * Mekanisme Absensi Resmi (Hasil Meeting Mitra):
+ * Kaprodi, Admin, Staff Kaprodi, atau Notulis mengunggah bukti lembar Daftar Hadir
+ * yang telah ditandatangani dosen, mencatat status kehadiran per peserta (+ peserta
+ * tambahan di luar undangan seperti Direktur), dan menyinkronkan kehadiran dosen ke Target T-03.
+ */
+export async function saveDaftarHadirBukti(
+  rapatId: string,
+  input: SaveDaftarHadirBuktiInput,
+  actor: { id: string; role: UserRole },
+) {
+  const meta = await findRapatDaftarHadirMeta(rapatId);
+  if (!meta) {
+    throw new AppError("NOT_FOUND", "Rapat tidak ditemukan.", 404);
+  }
+
+  const canManage =
+    isPrivilegedRole(actor.role) || meta.notulisId === actor.id;
+  if (!canManage) {
+    throw new AppError(
+      "FORBIDDEN",
+      "Hanya Kaprodi, Admin, Staff, atau Notulis rapat yang dapat mengunggah dan merekap daftar hadir.",
+      403,
+    );
+  }
+
+  const saved = await saveDaftarHadirBuktiRecord(
+    rapatId,
+    input,
+    meta.fileDaftarHadir,
+  );
+
+  // Sinkronkan dosen yang baru berstatus Hadir ke Target T-03 secara non-fatal.
+  const previouslyPresent = new Set(meta.existingHadirDosenIds);
+  const newlyPresentIds = input.pesertaStatuses
+    .filter(
+      (p) => p.statusKehadiran === "Hadir" && !previouslyPresent.has(p.dosenId),
+    )
+    .map((p) => p.dosenId);
+
+  for (const dosenId of newlyPresentIds) {
+    try {
+      await recordMeetingAttendanceForTargetT03(dosenId, meta.judulRapat);
+    } catch {
+      // Non-fatal cross-module sync error
+    }
+  }
+
+  return saved;
 }

@@ -10,6 +10,7 @@ export const UPLOAD_FOLDERS = [
   "undangan",
   "dokumentasi",
   "lampiran",
+  "absensi",
 ] as const;
 
 export type UploadFolder = (typeof UPLOAD_FOLDERS)[number];
@@ -19,6 +20,7 @@ const ALLOWED_EXTENSIONS: Record<UploadFolder, readonly string[]> = {
   undangan: ["pdf", "doc", "docx"],
   dokumentasi: ["png", "jpg", "jpeg", "webp"],
   lampiran: ["pdf", "ppt", "pptx", "doc", "docx"],
+  absensi: ["pdf", "png", "jpg", "jpeg", "webp"],
 };
 
 const CONTENT_TYPE_BY_EXTENSION: Record<string, string> = {
@@ -38,7 +40,7 @@ const UPLOAD_ROLES: Partial<Record<UploadFolder, readonly UserRole[]>> = {
   undangan: ["Kaprodi", "Admin", "Staff_Kaprodi"],
 };
 
-const PATHNAME_PATTERN = /^(bukti|undangan|dokumentasi|lampiran)\/([A-Za-z0-9._-]+)$/;
+const PATHNAME_PATTERN = /^(bukti|undangan|dokumentasi|lampiran|absensi)\/([A-Za-z0-9._-]+)$/;
 
 export function isUploadFolder(value: unknown): value is UploadFolder {
   return (

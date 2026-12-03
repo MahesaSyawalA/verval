@@ -187,6 +187,8 @@ model rapat {
   is_reminder_active Boolean        @default(true)
   metode_undangan    MetodeUndangan
   file_undangan      String?        @db.VarChar(255)
+  file_daftar_hadir  String?        @db.VarChar(255)
+  peserta_tambahan   Json?
   status_rapat       StatusRapat    @default(Dijadwalkan)
 
   notulis       users           @relation("RapatNotulis", fields: [notulis_id], references: [id], onDelete: Restrict)

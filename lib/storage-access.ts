@@ -68,6 +68,13 @@ export async function canReadStoredFile(
           select: { id: true },
         }),
       );
+    case "absensi":
+      return Boolean(
+        await db.rapat.findFirst({
+          where: { file_daftar_hadir: relativePath, ...rapatMilikku },
+          select: { id: true },
+        }),
+      );
     default:
       return false;
   }
