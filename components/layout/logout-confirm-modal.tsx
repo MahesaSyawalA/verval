@@ -3,7 +3,7 @@
 import { LogOut } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Button, ModalForm } from "@/components/ui";
+import { ConfirmDialog } from "@/components/ui";
 
 export interface LogoutConfirmModalProps {
   isOpen: boolean;
@@ -17,35 +17,19 @@ export function LogoutConfirmModal({
   onConfirm,
 }: LogoutConfirmModalProps) {
   return (
-    <ModalForm
+    <ConfirmDialog
       isOpen={isOpen}
       onClose={onClose}
+      onConfirm={onConfirm}
+      status="danger"
+      icon={<LogOut className="h-5 w-5" />}
       title="Konfirmasi Keluar"
       subtitle="Apakah Anda yakin ingin mengakhiri sesi login?"
-      size="md"
-      footer={
-        <>
-          <Button variant="outline" size="md" fullWidth onClick={onClose}>
-            Batal
-          </Button>
-          <Button
-            variant="danger"
-            size="md"
-            fullWidth
-            leftIcon={<LogOut className="h-4 w-4" />}
-            onClick={onConfirm}
-          >
-            Ya, Keluar
-          </Button>
-        </>
-      }
-    >
-      <p className="text-body-sm text-ink-muted leading-relaxed">
-        Anda akan keluar dari portal Sistem Informasi RPL dan seluruh modul SSO
-        yang terhubung. Pastikan perubahan data yang sedang dikerjakan telah
-        disimpan sebelum melanjutkan.
-      </p>
-    </ModalForm>
+      description="Anda akan keluar dari portal Sistem Informasi RPL dan seluruh modul SSO yang terhubung. Pastikan perubahan data yang sedang dikerjakan telah disimpan sebelum melanjutkan."
+      cancelLabel="Batal"
+      confirmLabel="Ya, Keluar"
+      confirmIcon={<LogOut className="h-4 w-4" />}
+    />
   );
 }
 
