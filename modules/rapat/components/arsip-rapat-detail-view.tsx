@@ -39,6 +39,28 @@ function formatLongDate(isoDate: string): string {
   });
 }
 
+function formatDokumentasiSubtitle(dokumentasi: DokumentasiSnapshot[]): string {
+  if (dokumentasi.length === 0) {
+    return "Belum ada foto dokumentasi";
+  }
+
+  const uniqueUploaders = Array.from(
+    new Set(
+      dokumentasi
+        .map((d) => d.uploadedByNama?.split(",")[0]?.trim())
+        .filter((name): name is string => Boolean(name)),
+    ),
+  );
+
+  if (uniqueUploaders.length === 1) {
+    return `${dokumentasi.length} foto · diunggah oleh ${uniqueUploaders[0]}`;
+  }
+  if (uniqueUploaders.length > 1) {
+    return `${dokumentasi.length} foto · diunggah oleh ${uniqueUploaders.length} peserta`;
+  }
+  return `${dokumentasi.length} foto dokumentasi terunggah`;
+}
+
 export function ArsipRapatDetailView({
   rapatId,
   currentUserId,
@@ -409,9 +431,7 @@ export function ArsipRapatDetailView({
                     Gambar
                   </h3>
                   <p className="text-[12px] text-ink-muted">
-                    {rapat.dokumentasi.length > 0
-                      ? `${rapat.dokumentasi.length} foto · diunggah ${rapat.notulisNama.split(",")[0]}`
-                      : "Belum ada foto dokumentasi"}
+                    {formatDokumentasiSubtitle(rapat.dokumentasi)}
                   </p>
                 </div>
               </div>
