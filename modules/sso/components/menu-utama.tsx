@@ -1,6 +1,6 @@
-import { ArrowUpRight, KeyRound, LayoutGrid, LogOut } from "lucide-react";
+import { ArrowUpRight, KeyRound, LayoutGrid } from "lucide-react";
 import Link from "next/link";
-import { BrandLogo } from "@/components/layout";
+import { BrandLogo, LogoutConfirmButton } from "@/components/layout";
 import { Card } from "@/components/ui";
 import {
   canAccessRoute,
@@ -100,13 +100,7 @@ export function MenuUtama({ namaLengkap, role, modules }: MenuUtamaProps) {
               </p>
             </div>
           </div>
-          <Link
-            href="/logout"
-            className="inline-flex h-11 items-center gap-2 rounded-full border border-border-soft bg-white px-5 text-body-sm font-medium text-ink hover:bg-primary-50"
-          >
-            <LogOut className="h-4 w-4" />
-            Keluar
-          </Link>
+          <LogoutConfirmButton />
         </header>
 
         <section className="space-y-2">
