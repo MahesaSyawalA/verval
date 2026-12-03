@@ -3,6 +3,7 @@ export * from "./alert";
 export * from "./button";
 export * from "./input";
 export * from "./textarea";
+export * from "./rich-text-editor";
 export * from "./bare-input";
 export * from "./select";
 export * from "./date-picker";

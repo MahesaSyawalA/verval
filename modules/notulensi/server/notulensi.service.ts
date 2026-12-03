@@ -1,5 +1,6 @@
 import { isPrivilegedRole, type UserRole } from "@/config/roles";
 import { AppError } from "@/lib/http";
+import { stripRichHtmlToPlainText } from "@/lib/rich-text";
 import { createTicketAssignment } from "@/modules/tiket/server/tiket.service";
 import type { TicketItem } from "@/modules/tiket/types";
 import type {
@@ -93,7 +94,13 @@ export async function createFollowUpTicketFromNotulensi(
 
   const createTicketFn = deps.createFollowUpTicket ?? createTicketAssignment;
 
-  const catatanTindakLanjut = `Tindak lanjut ${ctx.judulRapat} — Keputusan: ${ctx.existingNotulensi.keputusan} | Tindak Lanjut: ${ctx.existingNotulensi.tindakLanjut}`;
+  const keputusanText = stripRichHtmlToPlainText(
+    ctx.existingNotulensi.keputusan,
+  );
+  const tindakLanjutText = stripRichHtmlToPlainText(
+    ctx.existingNotulensi.tindakLanjut,
+  );
+  const catatanTindakLanjut = `Tindak lanjut ${ctx.judulRapat} — Keputusan: ${keputusanText} | Tindak Lanjut: ${tindakLanjutText}`;
 
   return createTicketFn(
     {

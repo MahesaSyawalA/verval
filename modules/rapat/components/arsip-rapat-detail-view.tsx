@@ -13,6 +13,7 @@ import {
   StatusChip,
   UangBadge,
 } from "@/components/ui";
+import { stripRichHtmlToPlainText } from "@/lib/rich-text";
 import { cn } from "@/lib/utils";
 import { UploadDokumentasiModal } from "@/modules/dokumentasi";
 import { useRapatDetail, useRapatList } from "../hooks/use-rapat";
@@ -348,18 +349,20 @@ export function ArsipRapatDetailView({
                 <p className="text-[11px] font-bold uppercase tracking-wider text-ink-muted">
                   KEPUTUSAN
                 </p>
-                <p className="font-semibold text-ink">
-                  {rapat.notulensi?.keputusan ??
-                    "Notulensi rapat belum difinalisasi oleh notulis."}
+                <p className="font-semibold text-ink line-clamp-3 whitespace-pre-line">
+                  {rapat.notulensi?.keputusan
+                    ? stripRichHtmlToPlainText(rapat.notulensi.keputusan)
+                    : "Notulensi rapat belum difinalisasi oleh notulis."}
                 </p>
               </div>
               <div>
                 <p className="text-[11px] font-bold uppercase tracking-wider text-ink-muted">
                   TINDAK LANJUT
                 </p>
-                <p className="text-ink">
-                  {rapat.notulensi?.tindakLanjut ??
-                    "Silakan buka editor notulensi untuk melengkapi tindak lanjut."}
+                <p className="text-ink line-clamp-3 whitespace-pre-line">
+                  {rapat.notulensi?.tindakLanjut
+                    ? stripRichHtmlToPlainText(rapat.notulensi.tindakLanjut)
+                    : "Silakan buka editor notulensi untuk melengkapi tindak lanjut."}
                 </p>
               </div>
             </div>
@@ -372,13 +375,16 @@ export function ArsipRapatDetailView({
             >
               Baca Notulensi
             </Link>
-            <Link
-              href={`/rapat/${rapat.id}/notulensi`}
-              aria-label="Unduh notulensi"
+            <a
+              href={`/api/rapat/${rapat.id}/notulensi-pdf`}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Unduh PDF notulensi"
+              title="Unduh PDF Notulensi Rapat"
               className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-50 text-brand hover:bg-primary hover:text-white transition-colors"
             >
               <Download className="h-4 w-4" />
-            </Link>
+            </a>
           </div>
         </Card>
 

@@ -590,3 +590,451 @@ export async function generateDaftarHadirPdf(
 
   return pdfDoc.save();
 }
+
+/* ========================================================================== */
+/* Generator PDF Notulensi Rapat Resmi + Lampiran Daftar Peserta Rapat        */
+/* ========================================================================== */
+
+interface RichBlock {
+  marker?: string;
+  indentLevel: number;
+  isBoldParagraph?: boolean;
+  text: string;
+}
+
+function decodeBasicEntities(str: string): string {
+  return str
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;/gi, "'");
+}
+
+function formatListMarker(listType: "ol" | "ul", depth: number, index: number): string {
+  if (listType === "ul") return "-";
+  if (depth === 0) return `${index}.`;
+  if (depth === 1) {
+    const letter = String.fromCharCode(96 + (((index - 1) % 26) + 1));
+    return `${letter}.`;
+  }
+  const romans = ["i", "ii", "iii", "iv", "v", "vi", "vii", "viii", "ix", "x"];
+  return `${romans[(index - 1) % romans.length]}.`;
+}
+
+/**
+ * Mengurai HTML bersih hasil Tiptap (atau teks polos lama) menjadi daftar blok
+ * terstruktur dengan indentasi & penomoran bertingkat (1. -> a. -> i.) untuk pdf-lib.
+ */
+function parseRichHtmlToBlocks(raw: string): RichBlock[] {
+  const input = (raw ?? "").trim();
+  if (!input) return [];
+
+  // Jika data lama berupa teks polos tanpa tag HTML
+  if (!/<(p|ol|ul|li|strong|b|em|i|br)\b/i.test(input)) {
+    return input
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .map((text) => ({ indentLevel: 0, text }));
+  }
+
+  const blocks: RichBlock[] = [];
+  const tokenRegex = /(<\/?(?:ol|ul|li|p|br|strong|b|em|i|u)\b[^>]*>)/gi;
+  const tokens = input.split(tokenRegex).filter((t) => t.length > 0);
+
+  const listStack: Array<{ type: "ol" | "ul"; counter: number }> = [];
+  let inBold = false;
+  let currentText = "";
+  let currentAllBold = true;
+  let pendingMarker: string | undefined;
+  let pendingIndent = 0;
+
+  const flushCurrent = () => {
+    const cleaned = decodeBasicEntities(currentText).replace(/\s+/g, " ").trim();
+    if (cleaned) {
+      blocks.push({
+        marker: pendingMarker,
+        indentLevel: pendingIndent,
+        isBoldParagraph: currentAllBold && cleaned.length > 0,
+        text: cleaned,
+      });
+      pendingMarker = undefined;
+    }
+    currentText = "";
+    currentAllBold = true;
+  };
+
+  for (const token of tokens) {
+    const tagMatch = /^<\s*(\/?)\s*([a-zA-Z0-9]+)\b[^>]*>$/.exec(token);
+    if (!tagMatch) {
+      const piece = decodeBasicEntities(token);
+      if (piece.trim().length > 0 && !inBold) {
+        currentAllBold = false;
+      }
+      currentText += piece;
+      continue;
+    }
+
+    const isClose = tagMatch[1] === "/";
+    const tag = tagMatch[2].toLowerCase();
+
+    if (tag === "strong" || tag === "b") {
+      inBold = !isClose;
+    } else if (tag === "br") {
+      flushCurrent();
+    } else if (tag === "ol" || tag === "ul") {
+      flushCurrent();
+      if (!isClose) {
+        listStack.push({ type: tag, counter: 0 });
+      } else {
+        listStack.pop();
+      }
+    } else if (tag === "li") {
+      flushCurrent();
+      if (!isClose && listStack.length > 0) {
+        const top = listStack[listStack.length - 1];
+        top.counter += 1;
+        const depth = listStack.length - 1;
+        pendingMarker = formatListMarker(top.type, depth, top.counter);
+        pendingIndent = listStack.length;
+      }
+    } else if (tag === "p") {
+      if (isClose) {
+        flushCurrent();
+      } else if (listStack.length === 0) {
+        pendingIndent = 0;
+        pendingMarker = undefined;
+      }
+    }
+  }
+
+  flushCurrent();
+  return blocks;
+}
+
+function formatAttendanceStatusLabel(status: string): string {
+  if (status === "Belum_Hadir") return "Belum Hadir";
+  return status;
+}
+
+/**
+ * Menghasilkan PDF A4 Notulensi Rapat resmi sesuai sampel Kaprodi RPL
+ * lengkap dengan Kop Surat UPI, seksi A–E, blok TTD Kaprodi, dan
+ * Lampiran Daftar Peserta Rapat.
+ */
+export async function generateNotulensiPdf(
+  rapat: RapatItem,
+  kaprodi: KaprodiSignerInfo = OFFICIAL_KAPRODI_SIGNER,
+): Promise<Uint8Array> {
+  const pdfDoc = await PDFDocument.create();
+  const regular = await pdfDoc.embedFont(StandardFonts.TimesRoman);
+  const bold = await pdfDoc.embedFont(StandardFonts.TimesRomanBold);
+  const italic = await pdfDoc.embedFont(StandardFonts.TimesRomanItalic);
+
+  let page = pdfDoc.addPage([A4_WIDTH, A4_HEIGHT]);
+  let y = await drawKopSurat(pdfDoc, page, { regular, bold, italic });
+
+  const ensureSpace = (neededHeight: number) => {
+    if (y - neededHeight < 64) {
+      page = pdfDoc.addPage([A4_WIDTH, A4_HEIGHT]);
+      y = A4_HEIGHT - 56;
+    }
+  };
+
+  // Judul NOTULENSI RAPAT (Bold + Underline, center)
+  const titleText = "NOTULENSI RAPAT";
+  const titleSize = 12;
+  const titleW = bold.widthOfTextAtSize(titleText, titleSize);
+  const titleX = (A4_WIDTH - titleW) / 2;
+  page.drawText(titleText, { x: titleX, y, size: titleSize, font: bold, color: BLACK });
+  page.drawLine({
+    start: { x: titleX, y: y - 2 },
+    end: { x: titleX + titleW, y: y - 2 },
+    thickness: 1,
+    color: BLACK,
+  });
+
+  // Info Rapat
+  y -= 24;
+  const fontSize = 10.5;
+  const lineH = 15;
+  const colonX = MARGIN_X + 112;
+  const totalWithExtra =
+    1 +
+    rapat.peserta.filter((p) => p.dosenRole !== "Kaprodi").length +
+    (rapat.pesertaTambahan?.length ?? 0);
+
+  const infoRows: Array<[string, string]> = [
+    ["Hari/Tanggal", formatLongIndonesianDate(rapat.tanggal)],
+    ["Waktu", `${rapat.waktuMulai.replace(":", ".")} WIB s.d. Selesai`],
+    ["Tempat", rapat.lokasi],
+    ["Acara", rapat.judulRapat],
+    ["Pimpinan Rapat", `${kaprodi.namaLengkap} (Ketua Prodi RPL)`],
+    ["Peserta", `Dosen dan Staf Prodi RPL (${totalWithExtra} orang, daftar terlampir)`],
+  ];
+
+  for (const [label, value] of infoRows) {
+    ensureSpace(lineH);
+    page.drawText(label, { x: MARGIN_X, y, size: fontSize, font: regular, color: BLACK });
+    const lines = wrapText(value, regular, fontSize, A4_WIDTH - MARGIN_X - colonX - 6);
+    lines.forEach((line, idx) => {
+      ensureSpace(lineH);
+      page.drawText(idx === 0 ? `: ${line}` : `  ${line}`, {
+        x: colonX,
+        y,
+        size: fontSize,
+        font: regular,
+        color: BLACK,
+      });
+      y -= lineH;
+    });
+  }
+
+  const drawSection = (heading: string, htmlContent: string) => {
+    y -= 8;
+    ensureSpace(lineH * 2);
+    page.drawText(toWinAnsiSafe(heading), {
+      x: MARGIN_X,
+      y,
+      size: fontSize,
+      font: bold,
+      color: BLACK,
+    });
+    y -= lineH + 2;
+
+    const blocks = parseRichHtmlToBlocks(htmlContent);
+    if (blocks.length === 0) {
+      ensureSpace(lineH);
+      page.drawText("-", { x: MARGIN_X, y, size: fontSize, font: regular, color: BLACK });
+      y -= lineH;
+      return;
+    }
+
+    for (const block of blocks) {
+      const baseIndent = block.indentLevel > 0 ? (block.indentLevel - 1) * 18 : 0;
+      const markerX = MARGIN_X + baseIndent;
+      const textX = block.marker ? markerX + 18 : markerX;
+      const maxW = A4_WIDTH - MARGIN_X - textX;
+      const blockFont = block.isBoldParagraph ? bold : regular;
+      const wrapped = wrapText(block.text, blockFont, fontSize, maxW);
+
+      wrapped.forEach((line, idx) => {
+        ensureSpace(lineH);
+        if (idx === 0 && block.marker) {
+          page.drawText(toWinAnsiSafe(block.marker), {
+            x: markerX,
+            y,
+            size: fontSize,
+            font: blockFont,
+            color: BLACK,
+          });
+        }
+        page.drawText(line, {
+          x: textX,
+          y,
+          size: fontSize,
+          font: blockFont,
+          color: BLACK,
+        });
+        y -= lineH;
+      });
+      y -= 3;
+    }
+  };
+
+  drawSection(
+    "A. Pembukaan",
+    rapat.notulensi?.agendaPembahasan ||
+      `Rapat dibuka pukul ${rapat.waktuMulai.replace(":", ".")} WIB oleh Ketua Prodi RPL selaku pimpinan rapat.`,
+  );
+  drawSection("B. Pembahasan", rapat.notulensi?.halDibahas || "-");
+  drawSection(
+    "C. Hasil dan Kesimpulan Rapat",
+    rapat.notulensi?.keputusan || "-",
+  );
+  drawSection("D. Tindak Lanjut", rapat.notulensi?.tindakLanjut || "-");
+  drawSection("E. Penutup", "Rapat ditutup oleh pimpinan rapat.");
+
+  // Blok Tanda Tangan Kaprodi
+  ensureSpace(130);
+  y -= 14;
+  const sigX = A4_WIDTH - MARGIN_X - 210;
+  const rapatDate = new Date(rapat.tanggal);
+  const dateLabel = Number.isNaN(rapatDate.getTime())
+    ? formatShortIndonesianDate(new Date())
+    : formatShortIndonesianDate(rapatDate);
+
+  page.drawText(`Bandung, ${dateLabel}`, {
+    x: sigX,
+    y,
+    size: fontSize,
+    font: regular,
+    color: BLACK,
+  });
+  y -= lineH;
+  page.drawText("Ketua Prodi RPL,", {
+    x: sigX,
+    y,
+    size: fontSize,
+    font: regular,
+    color: BLACK,
+  });
+
+  y -= 58;
+  const signerName = toWinAnsiSafe(kaprodi.namaLengkap);
+  const signerW = bold.widthOfTextAtSize(signerName, fontSize);
+  page.drawText(signerName, {
+    x: sigX,
+    y,
+    size: fontSize,
+    font: bold,
+    color: BLACK,
+  });
+  page.drawLine({
+    start: { x: sigX, y: y - 2 },
+    end: { x: sigX + signerW, y: y - 2 },
+    thickness: 0.8,
+    color: BLACK,
+  });
+  y -= lineH;
+  page.drawText(`NIP ${toWinAnsiSafe(kaprodi.nip)}`, {
+    x: sigX,
+    y,
+    size: fontSize,
+    font: regular,
+    color: BLACK,
+  });
+
+  // Halaman Lampiran: Daftar Peserta Rapat
+  page = pdfDoc.addPage([A4_WIDTH, A4_HEIGHT]);
+  y = A4_HEIGHT - 56;
+  page.drawText("Lampiran: Daftar Peserta Rapat", {
+    x: MARGIN_X,
+    y,
+    size: 11.5,
+    font: bold,
+    color: BLACK,
+  });
+  y -= 20;
+
+  const colNoW = 36;
+  const colKetW = 165;
+  const colNamaW = CONTENT_WIDTH - colNoW - colKetW;
+  const headerH = 24;
+  const rowH = 24;
+
+  const drawAppendixHeader = (targetPage: PDFPage, topY: number): number => {
+    const bottomY = topY - headerH;
+    targetPage.drawRectangle({
+      x: MARGIN_X,
+      y: bottomY,
+      width: CONTENT_WIDTH,
+      height: headerH,
+      borderColor: BLACK,
+      borderWidth: 0.8,
+    });
+    targetPage.drawLine({
+      start: { x: MARGIN_X + colNoW, y: topY },
+      end: { x: MARGIN_X + colNoW, y: bottomY },
+      thickness: 0.8,
+      color: BLACK,
+    });
+    targetPage.drawLine({
+      start: { x: MARGIN_X + colNoW + colNamaW, y: topY },
+      end: { x: MARGIN_X + colNoW + colNamaW, y: bottomY },
+      thickness: 0.8,
+      color: BLACK,
+    });
+    const textY = bottomY + 8;
+    const drawCenter = (t: string, cx: number, cw: number) => {
+      const w = bold.widthOfTextAtSize(t, 10);
+      targetPage.drawText(t, { x: cx + (cw - w) / 2, y: textY, size: 10, font: bold, color: BLACK });
+    };
+    drawCenter("No", MARGIN_X, colNoW);
+    drawCenter("Nama", MARGIN_X + colNoW, colNamaW);
+    drawCenter("Keterangan", MARGIN_X + colNoW + colNamaW, colKetW);
+    return bottomY;
+  };
+
+  y = drawAppendixHeader(page, y);
+
+  const appendixRows: Array<{ no: number; nama: string; ket: string }> = [
+    { no: 1, nama: kaprodi.namaLengkap, ket: "Hadir (Pimpinan Rapat)" },
+  ];
+  rapat.peserta
+    .filter((p) => p.dosenRole !== "Kaprodi")
+    .forEach((p) => {
+      appendixRows.push({
+        no: appendixRows.length + 1,
+        nama: p.dosenNama,
+        ket: formatAttendanceStatusLabel(p.statusKehadiran),
+      });
+    });
+  (rapat.pesertaTambahan ?? []).forEach((extra) => {
+    appendixRows.push({
+      no: appendixRows.length + 1,
+      nama: extra.nama,
+      ket: extra.jabatan ? `Hadir (${extra.jabatan})` : "Hadir",
+    });
+  });
+
+  for (const row of appendixRows) {
+    if (y - rowH < 64) {
+      page = pdfDoc.addPage([A4_WIDTH, A4_HEIGHT]);
+      y = A4_HEIGHT - 56;
+      y = drawAppendixHeader(page, y);
+    }
+    const bottomY = y - rowH;
+    page.drawRectangle({
+      x: MARGIN_X,
+      y: bottomY,
+      width: CONTENT_WIDTH,
+      height: rowH,
+      borderColor: BLACK,
+      borderWidth: 0.8,
+    });
+    page.drawLine({
+      start: { x: MARGIN_X + colNoW, y },
+      end: { x: MARGIN_X + colNoW, y: bottomY },
+      thickness: 0.8,
+      color: BLACK,
+    });
+    page.drawLine({
+      start: { x: MARGIN_X + colNoW + colNamaW, y },
+      end: { x: MARGIN_X + colNoW + colNamaW, y: bottomY },
+      thickness: 0.8,
+      color: BLACK,
+    });
+
+    const noStr = String(row.no);
+    const noW = regular.widthOfTextAtSize(noStr, 10);
+    page.drawText(noStr, {
+      x: MARGIN_X + (colNoW - noW) / 2,
+      y: bottomY + 8,
+      size: 10,
+      font: regular,
+      color: BLACK,
+    });
+    page.drawText(toWinAnsiSafe(row.nama), {
+      x: MARGIN_X + colNoW + 8,
+      y: bottomY + 8,
+      size: 10,
+      font: regular,
+      color: BLACK,
+    });
+    const ketSafe = toWinAnsiSafe(row.ket);
+    const ketW = regular.widthOfTextAtSize(ketSafe, 10);
+    page.drawText(ketSafe, {
+      x: MARGIN_X + colNoW + colNamaW + Math.max(6, (colKetW - ketW) / 2),
+      y: bottomY + 8,
+      size: 10,
+      font: regular,
+      color: BLACK,
+    });
+    y = bottomY;
+  }
+
+  return pdfDoc.save();
+}

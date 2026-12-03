@@ -1,18 +1,23 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { Download } from "lucide-react";
+import { useState } from "react";
 import {
   Alert,
   Button,
   Card,
   ErrorState,
+  RichTextEditor,
   Skeleton,
   StatusChip,
-  TextArea,
   TextAreaSkeleton,
 } from "@/components/ui";
+import {
+  hasDangerousRichText,
+  sanitizeRichHtml,
+  stripRichHtmlToPlainText,
+} from "@/lib/rich-text";
 import { cn, getInitials } from "@/lib/utils";
-import { validateAndSanitizeForm } from "@/lib/security-client";
 import { UploadDokumentasiModal } from "@/modules/dokumentasi";
 import { type RapatItem, useRapatDetail } from "@/modules/rapat";
 import { useSaveNotulensi } from "../hooks/use-notulensi";
@@ -62,17 +67,6 @@ function NotulensiEditorForm({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
 
-  useEffect(() => {
-    setAgendaPembahasan(
-      rapat.notulensi?.agendaPembahasan ?? rapat.deskripsiAgenda ?? "",
-    );
-    setHalDibahas(rapat.notulensi?.halDibahas ?? "");
-    setKeputusan(rapat.notulensi?.keputusan ?? "");
-    setTindakLanjut(rapat.notulensi?.tindakLanjut ?? "");
-    setErrorMessage(null);
-    setFeedbackMessage(null);
-  }, [rapat.id, rapat.notulensi, rapat.deskripsiAgenda]);
-
   const currentStatus: StatusNotulensiType =
     rapat.notulensi?.statusNotulensi ?? "Draf";
   const isFinal = currentStatus === "Final";
@@ -83,19 +77,26 @@ function NotulensiEditorForm({
     setErrorMessage(null);
     setFeedbackMessage(null);
 
-    const sanitized = validateAndSanitizeForm({
-      agendaPembahasan,
-      halDibahas,
-      keputusan,
-      tindakLanjut,
-      statusNotulensi,
-    });
-
-    if (!sanitized) {
+    const richFields = [agendaPembahasan, halDibahas, keputusan, tindakLanjut];
+    if (richFields.some((val) => hasDangerousRichText(val))) {
+      setErrorMessage(
+        "Isian notulensi mengandung markup atau skrip yang tidak diperbolehkan.",
+      );
       return;
     }
 
-    const parsed = saveNotulensiSchema.safeParse(sanitized);
+    const cleanOrEmpty = (raw: string) => {
+      const cleaned = sanitizeRichHtml(raw);
+      return stripRichHtmlToPlainText(cleaned).length > 0 ? cleaned : "";
+    };
+
+    const parsed = saveNotulensiSchema.safeParse({
+      agendaPembahasan: cleanOrEmpty(agendaPembahasan),
+      halDibahas: cleanOrEmpty(halDibahas),
+      keputusan: cleanOrEmpty(keputusan),
+      tindakLanjut: cleanOrEmpty(tindakLanjut),
+      statusNotulensi,
+    });
 
     if (!parsed.success) {
       setErrorMessage(
@@ -133,10 +134,21 @@ function NotulensiEditorForm({
                 &middot; {rapat.waktuMulai}–{rapat.waktuSelesai}
               </p>
             </div>
-            <StatusChip
-              status={currentStatus}
-              tone={isFinal ? "success" : "warning"}
-            />
+            <div className="flex flex-wrap items-center gap-2">
+              <a
+                href={`/api/rapat/${rapat.id}/notulensi-pdf`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-full bg-primary-50 px-3.5 py-1.5 text-[12px] font-semibold text-brand hover:bg-primary hover:text-white transition-colors"
+              >
+                <Download className="h-3.5 w-3.5" />
+                Unduh PDF Notulensi
+              </a>
+              <StatusChip
+                status={currentStatus}
+                tone={isFinal ? "success" : "warning"}
+              />
+            </div>
           </div>
 
           {/* Mode Tabs */}
@@ -163,15 +175,18 @@ function NotulensiEditorForm({
             {/* Header Kop UPI */}
             <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-primary pb-4">
               <div className="flex items-center gap-3">
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary font-heading text-body-lg font-bold text-white">
-                  R
-                </div>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/assets/logos/upi-logos.png"
+                  alt="Logo UPI"
+                  className="h-11 w-11 shrink-0 object-contain"
+                />
                 <div>
                   <p className="font-heading text-body-sm font-bold text-ink">
                     UNIVERSITAS PENDIDIKAN INDONESIA
                   </p>
                   <p className="text-[12px] text-ink-muted">
-                    Kampus UPI di Cibiru &middot; Program Studi
+                    Kampus UPI di Cibiru &middot; Program Studi Rekayasa Perangkat Lunak
                   </p>
                 </div>
               </div>
@@ -212,50 +227,51 @@ function NotulensiEditorForm({
               </span>
             </div>
 
-            {/* 2x2 Grid Textareas */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <TextArea
+            {/* Rich Text Editors sesuai struktur Notulensi Resmi UPI (A–D) */}
+            <div className="space-y-4">
+              <RichTextEditor
                 id="notulensi-agenda"
-                label="Agenda"
+                label="A. Pembukaan"
                 labelClassName="font-semibold"
-                size="sm"
-                rows={5}
+                placeholder="Tuliskan pembukaan rapat, sambutan pimpinan rapat, dan pengantar agenda..."
+                minHeightClassName="min-h-[100px]"
                 disabled={!canEdit || saveMutation.isPending}
                 value={agendaPembahasan}
-                onChange={(e) => setAgendaPembahasan(e.target.value)}
+                onChange={setAgendaPembahasan}
               />
 
-              <TextArea
+              <RichTextEditor
                 id="notulensi-hal-dibahas"
-                label="Hal yang dibahas"
+                label="B. Pembahasan"
                 labelClassName="font-semibold"
-                size="sm"
-                rows={5}
+                placeholder="Tuliskan poin-poin pembahasan rapat. Gunakan Daftar Bernomor (1, 2, 3) dan tombol Tambah Indentasi untuk sub-poin (a, b, c)..."
+                helperText="Gunakan Daftar Bernomor + tombol Tambah Indentasi (→) untuk membuat sub-poin otomatis (1. → a., b., c.) sesuai format PDF resmi."
+                minHeightClassName="min-h-[180px]"
                 disabled={!canEdit || saveMutation.isPending}
                 value={halDibahas}
-                onChange={(e) => setHalDibahas(e.target.value)}
+                onChange={setHalDibahas}
               />
 
-              <TextArea
+              <RichTextEditor
                 id="notulensi-keputusan"
-                label="Keputusan"
+                label="C. Hasil dan Kesimpulan Rapat"
                 labelClassName="font-semibold"
-                size="sm"
-                rows={5}
+                placeholder="Tuliskan keputusan dan kesimpulan utama yang disepakati dalam rapat..."
+                minHeightClassName="min-h-[120px]"
                 disabled={!canEdit || saveMutation.isPending}
                 value={keputusan}
-                onChange={(e) => setKeputusan(e.target.value)}
+                onChange={setKeputusan}
               />
 
-              <TextArea
+              <RichTextEditor
                 id="notulensi-tindak-lanjut"
-                label="Tindak lanjut"
+                label="D. Tindak Lanjut"
                 labelClassName="font-semibold"
-                size="sm"
-                rows={5}
+                placeholder="Tuliskan rencana tindak lanjut, penanggung jawab, dan tenggat waktu pelaksanaan..."
+                minHeightClassName="min-h-[120px]"
                 disabled={!canEdit || saveMutation.isPending}
                 value={tindakLanjut}
-                onChange={(e) => setTindakLanjut(e.target.value)}
+                onChange={setTindakLanjut}
               />
             </div>
 
