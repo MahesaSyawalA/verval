@@ -4,6 +4,7 @@ import {
   Bell,
   Calendar,
   CheckSquare,
+  ChevronRight,
   Download,
   FileText,
   Pencil,
@@ -377,10 +378,11 @@ export function RapatOverviewView({
                       <UangBadge status={rapat.uangStatus} />
                       <Link
                         href={`/arsip/${rapat.id}`}
-                        aria-label={`Unduh paket arsip ${rapat.judulRapat}`}
+                        aria-label={`Lihat detail arsip ${rapat.judulRapat}`}
+                        title="Lihat detail arsip rapat"
                         className="flex h-9 w-9 items-center justify-center rounded-full bg-primary-50 text-brand hover:bg-primary hover:text-white transition-colors"
                       >
-                        <Download className="h-4 w-4" />
+                        <ChevronRight className="h-4 w-4" />
                       </Link>
                     </div>
                   </div>
