@@ -966,10 +966,14 @@ export async function generateNotulensiPdf(
   rapat.peserta
     .filter((p) => p.dosenRole !== "Kaprodi")
     .forEach((p) => {
+      const statusLabel = formatAttendanceStatusLabel(p.statusKehadiran);
+      const ket = p.keteranganAbsen
+        ? `${statusLabel} (${p.keteranganAbsen})`
+        : statusLabel;
       appendixRows.push({
         no: appendixRows.length + 1,
         nama: p.dosenNama,
-        ket: formatAttendanceStatusLabel(p.statusKehadiran),
+        ket,
       });
     });
   (rapat.pesertaTambahan ?? []).forEach((extra) => {

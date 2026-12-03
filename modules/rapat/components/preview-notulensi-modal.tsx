@@ -79,11 +79,33 @@ export function PreviewNotulensiModal({
   const tindakLanjut =
     draftOverride?.tindakLanjut ?? rapat.notulensi?.tindakLanjut ?? "";
 
-  const pesertaHadir = rapat.peserta.filter(
-    (p) => p.statusKehadiran === "Hadir",
-  );
-  const daftarPesertaLampiran =
-    pesertaHadir.length > 0 ? pesertaHadir : rapat.peserta;
+  const appendixRows: Array<{ no: number; nama: string; ket: string }> = [
+    {
+      no: 1,
+      nama: "M. Iqbal Ardimansyah, S.T., M.Kom.",
+      ket: "Hadir (Pimpinan Rapat)",
+    },
+  ];
+  rapat.peserta
+    .filter((p) => p.dosenRole !== "Kaprodi")
+    .forEach((p) => {
+      const statusLabel =
+        p.statusKehadiran === "Belum_Hadir" ? "Belum Hadir" : p.statusKehadiran;
+      appendixRows.push({
+        no: appendixRows.length + 1,
+        nama: p.dosenNama,
+        ket: p.keteranganAbsen
+          ? `${statusLabel} (${p.keteranganAbsen})`
+          : statusLabel,
+      });
+    });
+  (rapat.pesertaTambahan ?? []).forEach((extra) => {
+    appendixRows.push({
+      no: appendixRows.length + 1,
+      nama: extra.nama,
+      ket: extra.jabatan ? `Hadir (${extra.jabatan})` : "Hadir",
+    });
+  });
 
   const pdfInlineUrl = `/api/rapat/${rapat.id}/notulensi-pdf`;
   const pdfDownloadUrl = `/api/rapat/${rapat.id}/notulensi-pdf?download=1`;
@@ -201,29 +223,31 @@ export function PreviewNotulensiModal({
               </div>
 
               {/* Judul Dokumen */}
-              <div className="text-center space-y-0.5">
+              <div className="text-center">
                 <p className="text-[15px] font-bold tracking-wide underline">
                   NOTULENSI RAPAT
                 </p>
-                <p className="text-[13px] font-semibold">{rapat.judulRapat}</p>
               </div>
 
-              {/* Meta Rapat */}
-              <dl className="grid grid-cols-[110px_1fr] gap-y-1 text-[13px]">
-                <dt>Hari / Tanggal</dt>
+              {/* Meta Rapat (sesuai format sampel resmi) */}
+              <dl className="grid grid-cols-[115px_1fr] gap-y-1 text-[13px]">
+                <dt>Hari/Tanggal</dt>
                 <dd>: {formatLongIndonesianDate(rapat.tanggal)}</dd>
                 <dt>Waktu</dt>
                 <dd>
-                  : {rapat.waktuMulai} – {rapat.waktuSelesai} WIB
+                  : {rapat.waktuMulai.replace(":", ".")} WIB s.d. Selesai
                 </dd>
                 <dt>Tempat</dt>
-                <dd>
-                  : {rapat.lokasi} ({rapat.format})
-                </dd>
+                <dd>: {rapat.lokasi}</dd>
+                <dt>Acara</dt>
+                <dd>: {rapat.judulRapat}</dd>
                 <dt>Pimpinan Rapat</dt>
-                <dd>: M. Iqbal Ardimansyah, S.T., M.Kom.</dd>
-                <dt>Notulis</dt>
-                <dd>: {rapat.notulisNama}</dd>
+                <dd>: M. Iqbal Ardimansyah, S.T., M.Kom. (Ketua Prodi RPL)</dd>
+                <dt>Peserta</dt>
+                <dd>
+                  : Dosen dan Staf Prodi RPL ({appendixRows.length} orang, daftar
+                  terlampir)
+                </dd>
               </dl>
 
               {/* Bagian A–E */}
@@ -293,76 +317,61 @@ export function PreviewNotulensiModal({
               <div className="flex justify-end pt-3">
                 <div className="w-60 text-[13px] leading-snug">
                   <p>Bandung, {formatShortIndonesianDate(rapat.tanggal)}</p>
-                  <p>Ketua Program Studi RPL,</p>
+                  <p>Ketua Prodi RPL,</p>
                   <div className="h-14" />
-                  <p className="font-bold">M. Iqbal Ardimansyah, S.T., M.Kom.</p>
-                  <p className="text-[12px]">NIP. 920190219910328101</p>
+                  <p className="font-bold underline">
+                    M. Iqbal Ardimansyah, S.T., M.Kom.
+                  </p>
+                  <p className="text-[12px]">NIP 920190219910328101</p>
                 </div>
               </div>
+            </div>
 
-              {/* Lampiran: Daftar Peserta Rapat */}
-              <div className="border-t border-dashed border-border-default pt-4 space-y-2.5">
-                <p className="text-[13px] font-bold">
-                  Lampiran: Daftar Peserta Rapat ({daftarPesertaLampiran.length +
-                    rapat.pesertaTambahan.length}{" "}
-                  peserta)
-                </p>
-                <div className="overflow-x-auto">
-                  <table className="w-full border-collapse text-[12px]">
-                    <thead>
-                      <tr className="bg-surface text-left">
-                        <th className="border border-border-default px-2.5 py-1.5 w-10">
-                          No
-                        </th>
-                        <th className="border border-border-default px-2.5 py-1.5">
-                          Nama Peserta
-                        </th>
-                        <th className="border border-border-default px-2.5 py-1.5">
-                          NIP / Jabatan
-                        </th>
-                        <th className="border border-border-default px-2.5 py-1.5 w-24">
-                          Status
-                        </th>
+            {/* Pemisah Halaman: Lampiran pada halaman berikutnya */}
+            <div className="my-4 flex items-center gap-3">
+              <div className="h-px flex-1 bg-border-default" />
+              <span className="rounded-full bg-card px-3 py-0.5 text-[11px] font-semibold text-ink-muted border border-border-soft">
+                Halaman Berikutnya &middot; Lampiran
+              </span>
+              <div className="h-px flex-1 bg-border-default" />
+            </div>
+
+            {/* Halaman Lampiran: Daftar Peserta Rapat (Hanya No, Nama, Keterangan) */}
+            <div className="rounded-2xl border border-border-soft bg-card p-6 sm:p-8 space-y-3 shadow-xs font-serif text-ink">
+              <p className="text-[14px] font-bold">
+                Lampiran: Daftar Peserta Rapat
+              </p>
+              <div className="overflow-x-auto">
+                <table className="w-full border-collapse text-[12.5px]">
+                  <thead>
+                    <tr className="bg-surface text-left">
+                      <th className="border border-border-default px-2.5 py-2 w-12 text-center">
+                        No
+                      </th>
+                      <th className="border border-border-default px-3 py-2">
+                        Nama
+                      </th>
+                      <th className="border border-border-default px-3 py-2 w-48 text-center">
+                        Keterangan
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {appendixRows.map((row) => (
+                      <tr key={`${row.no}-${row.nama}`}>
+                        <td className="border border-border-default px-2.5 py-1.5 text-center">
+                          {row.no}
+                        </td>
+                        <td className="border border-border-default px-3 py-1.5">
+                          {row.nama}
+                        </td>
+                        <td className="border border-border-default px-3 py-1.5 text-center">
+                          {row.ket}
+                        </td>
                       </tr>
-                    </thead>
-                    <tbody>
-                      {daftarPesertaLampiran.map((p, idx) => (
-                        <tr key={p.id}>
-                          <td className="border border-border-default px-2.5 py-1.5 text-center">
-                            {idx + 1}
-                          </td>
-                          <td className="border border-border-default px-2.5 py-1.5">
-                            {p.dosenNama}
-                          </td>
-                          <td className="border border-border-default px-2.5 py-1.5">
-                            {p.dosenNip || p.dosenRole}
-                          </td>
-                          <td className="border border-border-default px-2.5 py-1.5">
-                            {p.statusKehadiran === "Belum_Hadir"
-                              ? "Terundang"
-                              : p.statusKehadiran}
-                          </td>
-                        </tr>
-                      ))}
-                      {rapat.pesertaTambahan.map((extra, idx) => (
-                        <tr key={`extra-${idx}`}>
-                          <td className="border border-border-default px-2.5 py-1.5 text-center">
-                            {daftarPesertaLampiran.length + idx + 1}
-                          </td>
-                          <td className="border border-border-default px-2.5 py-1.5">
-                            {extra.nama}
-                          </td>
-                          <td className="border border-border-default px-2.5 py-1.5">
-                            {extra.jabatan ?? "Peserta Tambahan"}
-                          </td>
-                          <td className="border border-border-default px-2.5 py-1.5">
-                            Hadir
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                    ))}
+                  </tbody>
+                </table>
               </div>
             </div>
           </div>

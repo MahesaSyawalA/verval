@@ -1,6 +1,6 @@
 "use client";
 
-import { EditorContent, useEditor } from "@tiptap/react";
+import { EditorContent, useEditor, type Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import {
   Bold,
@@ -12,7 +12,7 @@ import {
   Redo2,
   Undo2,
 } from "lucide-react";
-import { useEffect, useId, type ReactNode } from "react";
+import { useEffect, useId, useRef, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 export interface RichTextEditorProps {
@@ -95,6 +95,7 @@ export function RichTextEditor({
 }: RichTextEditorProps) {
   const autoId = useId();
   const labelId = `${id ?? autoId}-label`;
+  const editorRef = useRef<Editor | null>(null);
 
   const editor = useEditor({
     extensions: [
@@ -109,6 +110,13 @@ export function RichTextEditor({
     content: normalizeInitialContent(value),
     editable: !disabled,
     immediatelyRender: false,
+    shouldRerenderOnTransaction: true,
+    onCreate: ({ editor: createdEditor }) => {
+      editorRef.current = createdEditor;
+    },
+    onDestroy: () => {
+      editorRef.current = null;
+    },
     editorProps: {
       attributes: {
         ...(label ? { "aria-labelledby": labelId } : { "aria-label": placeholder || "Editor teks" }),
@@ -116,6 +124,24 @@ export function RichTextEditor({
           "notulensi-prose w-full px-4 py-3 text-body-sm text-ink outline-none",
           minHeightClassName,
         ),
+      },
+      handleKeyDown: (_view, event) => {
+        const current = editorRef.current;
+        if (event.key !== "Tab" || !current) return false;
+        if (
+          current.isActive("orderedList") ||
+          current.isActive("bulletList") ||
+          current.isActive("listItem")
+        ) {
+          event.preventDefault();
+          if (event.shiftKey) {
+            current.chain().focus().liftListItem("listItem").run();
+          } else {
+            current.chain().focus().sinkListItem("listItem").run();
+          }
+          return true;
+        }
+        return false;
       },
     },
     onUpdate: ({ editor: currentEditor }) => {
@@ -130,7 +156,7 @@ export function RichTextEditor({
   }, [editor, disabled]);
 
   useEffect(() => {
-    if (!editor) return;
+    if (!editor || editor.isFocused) return;
     const normalized = normalizeInitialContent(value);
     const currentHtml = editor.isEmpty ? "" : editor.getHTML();
     if (normalized !== currentHtml) {
@@ -238,11 +264,14 @@ export function RichTextEditor({
         )}
 
         <div className="relative">
-          {!value && placeholder && (
-            <p className="pointer-events-none absolute left-4 top-3 text-body-sm text-ink-subtle">
-              {placeholder}
-            </p>
-          )}
+          {!value &&
+            placeholder &&
+            !editor?.isActive("orderedList") &&
+            !editor?.isActive("bulletList") && (
+              <p className="pointer-events-none absolute left-4 top-3 text-body-sm text-ink-subtle">
+                {placeholder}
+              </p>
+            )}
           <EditorContent editor={editor} />
         </div>
       </div>
