@@ -180,6 +180,8 @@ export function ArsipRapatDetailView({
                 </div>
               </div>
               <p className="text-[12px] text-ink">
+                Nomor &nbsp;: {rapat.nomorSurat || "—"}
+                <br />
                 Perihal : Undangan {rapat.judulRapat}
                 <br />
                 Peserta : {rapat.totalPeserta} dosen &amp; staf diundang
@@ -511,6 +513,7 @@ export function ArsipRapatDetailView({
         data={{
           rapatId: rapat.id,
           judulRapat: rapat.judulRapat,
+          nomorSurat: rapat.nomorSurat ?? undefined,
           tanggal: rapat.tanggal,
           waktuMulai: rapat.waktuMulai,
           waktuSelesai: rapat.waktuSelesai,

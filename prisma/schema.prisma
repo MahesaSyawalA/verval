@@ -177,6 +177,7 @@ model rapat {
   id                 String         @id @default(uuid()) @db.Char(36)
   notulis_id         String         @db.Char(36)
   judul_rapat        String         @db.VarChar(255)
+  nomor_surat        String?        @db.VarChar(100)
   tanggal            DateTime       @db.Date
   waktu_mulai        DateTime       @db.Time(0)
   waktu_selesai      DateTime       @db.Time(0)
