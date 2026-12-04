@@ -17,7 +17,7 @@ import { validateAndSanitizeForm } from "@/lib/security-client";
 import {
   formatThousandsId,
   isRupiahSatuan,
-  stripNonDigits,
+  sanitizePositiveIntInput,
 } from "@/modules/tiket/satuan";
 import {
   useCreateTarget,
@@ -306,18 +306,23 @@ export function TargetFormModal({
               value={
                 kuantitasTotal ? `Rp ${formatThousandsId(kuantitasTotal)}` : ""
               }
-              onChange={(e) => setKuantitasTotal(stripNonDigits(e.target.value))}
+              onChange={(e) =>
+                setKuantitasTotal(sanitizePositiveIntInput(e.target.value))
+              }
               error={fieldErrors.kuantitasTotal}
             />
           ) : (
             <Input
               name="kuantitasTotal"
-              type="number"
-              min={1}
+              type="text"
+              inputMode="numeric"
               label="Kuantitas target"
               isLoading={isLoading}
+              placeholder="Contoh: 5"
               value={kuantitasTotal}
-              onChange={(e) => setKuantitasTotal(e.target.value)}
+              onChange={(e) =>
+                setKuantitasTotal(sanitizePositiveIntInput(e.target.value))
+              }
               error={fieldErrors.kuantitasTotal}
             />
           )}

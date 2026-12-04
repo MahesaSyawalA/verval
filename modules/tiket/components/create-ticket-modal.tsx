@@ -25,7 +25,7 @@ import {
   formatTargetQuantity,
   formatThousandsId,
   isRupiahSatuan,
-  stripNonDigits,
+  sanitizePositiveIntInput,
 } from "../satuan";
 import {
   createBatchTiketSchema,
@@ -438,11 +438,10 @@ export function CreateTicketModal({
                           </span>
                         )}
                         <BareInput
-                          type={isRupiah ? "text" : "number"}
+                          type="text"
                           inputMode="numeric"
-                          min={isRupiah ? undefined : 1}
                           aria-label={`Kuantitas untuk ${dosen?.namaLengkap ?? "dosen"}`}
-                          placeholder={isRupiah ? "0" : "Qty"}
+                          placeholder={isRupiah ? "10.000.000" : "Min. 1"}
                           value={
                             isRupiah
                               ? formatThousandsId(row.kuantitas)
@@ -451,9 +450,7 @@ export function CreateTicketModal({
                           onChange={(e) =>
                             handleUpdateKuantitas(
                               row.dosenId,
-                              isRupiah
-                                ? stripNonDigits(e.target.value)
-                                : e.target.value,
+                              sanitizePositiveIntInput(e.target.value),
                             )
                           }
                           className={cn(

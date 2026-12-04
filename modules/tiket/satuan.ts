@@ -28,6 +28,14 @@ export function stripNonDigits(raw: string): string {
   return raw.replace(/\D/g, "");
 }
 
+/**
+ * Membersihkan input bilangan bulat positif (>= 1): membuang karakter non-digit
+ * (termasuk "-", "+", ".", "e") serta nol di awal sehingga tidak bisa input 0 atau negatif.
+ */
+export function sanitizePositiveIntInput(raw: string): string {
+  return raw.replace(/\D/g, "").replace(/^0+/, "");
+}
+
 export function formatThousandsId(rawDigits: string): string {
   const digits = stripNonDigits(rawDigits);
   if (!digits) return "";
