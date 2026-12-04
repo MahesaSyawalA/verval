@@ -1,8 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { AppError } from "@/lib/http";
-import { createTiketSchema, type TicketItem } from "@/modules/tiket";
+import {
+  createBatchTiketSchema,
+  createTiketSchema,
+  type TicketItem,
+} from "@/modules/tiket";
 import {
   canTransitionTicketStatus,
+  createBatchTicketAssignments,
   createTicketAssignment,
   transitionTicketStatus,
   type TiketRepositoryDeps,
@@ -184,5 +189,47 @@ describe("Tiket Penugasan & Status State Machine (Phase 04)", () => {
         deps,
       ),
     ).rejects.toBeInstanceOf(AppError);
+  });
+
+  it("creates batch multi-dosen assignments with manual quantities (e.g. 15 & 81) and rejects duplicate dosenId", async () => {
+    const deps = createInMemoryTicketDeps();
+    const parsed = createBatchTiketSchema.parse({
+      targetId: "target-iku-01",
+      assignments: [
+        { dosenId: "dosen-hendri", kuantitasDitugaskan: 15 },
+        { dosenId: "dosen-radit", kuantitasDitugaskan: 81 },
+      ],
+      tenggatWaktu: "2026-12-31",
+      prioritas: "Tinggi",
+      isReminderActive: true,
+      catatanKaprodi: "Pembagian Matriks Peran Hasil 2026",
+    });
+
+    const created = await createBatchTicketAssignments(
+      parsed,
+      "kaprodi-1",
+      deps,
+    );
+    expect(created).toHaveLength(2);
+    expect(created[0].kuantitasDitugaskan).toBe(15);
+    expect(created[1].kuantitasDitugaskan).toBe(81);
+    expect(created[0].kodeTiket).not.toBe(created[1].kodeTiket);
+
+    await expect(
+      createBatchTicketAssignments(
+        {
+          ...parsed,
+          assignments: [
+            { dosenId: "dosen-hendri", kuantitasDitugaskan: 10 },
+            { dosenId: "dosen-hendri", kuantitasDitugaskan: 5 },
+          ],
+        },
+        "kaprodi-1",
+        deps,
+      ),
+    ).rejects.toMatchObject({
+      code: "VALIDATION_ERROR",
+      status: 400,
+    });
   });
 });

@@ -63,6 +63,8 @@ function mapTicketRecord(record: RawTicketRecord): TicketItem {
     kodeTiket: record.kode_tiket,
     targetId: record.target_id,
     kodeTarget: record.master_target.kode_target,
+    kategoriTarget: record.master_target.kategori,
+    jenisHasilTarget: record.master_target.jenis_hasil,
     namaTarget: record.master_target.nama_target,
     satuan: record.master_target.satuan,
     tahunTarget: record.master_target.tahun,

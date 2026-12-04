@@ -1,7 +1,9 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { TARGETS_QUERY_KEY } from "@/modules/target";
 import {
+  createBatchTicketsApi,
   createTicketApi,
   fetchTicketByIdApi,
   fetchTicketsApi,
@@ -9,6 +11,7 @@ import {
   verifyTicketApi,
 } from "../api";
 import type {
+  CreateBatchTiketInput,
   CreateTiketInput,
   SubmitBuktiInput,
   VerifyTiketInput,
@@ -42,6 +45,19 @@ export function useCreateTicket() {
     mutationFn: (input: CreateTiketInput) => createTicketApi(input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: TICKETS_QUERY_KEY });
+      queryClient.invalidateQueries({ queryKey: TARGETS_QUERY_KEY });
+    },
+  });
+}
+
+export function useCreateBatchTickets() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (input: CreateBatchTiketInput) => createBatchTicketsApi(input),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: TICKETS_QUERY_KEY });
+      queryClient.invalidateQueries({ queryKey: TARGETS_QUERY_KEY });
     },
   });
 }

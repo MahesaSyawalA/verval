@@ -231,12 +231,19 @@ export function DosenTicketList({ userFullName }: DosenTicketListProps) {
                       )}
                     >
                       <td className="px-4 py-4">
-                        <Link
-                          href={`/tiket/${t.id}`}
-                          className="font-heading text-body-sm font-bold text-brand hover:underline"
-                        >
-                          {t.kodeTiket}
-                        </Link>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <Link
+                            href={`/tiket/${t.id}`}
+                            className="font-heading text-body-sm font-bold text-brand hover:underline"
+                          >
+                            {t.kodeTiket}
+                          </Link>
+                          {t.kategoriTarget && (
+                            <span className="rounded-full bg-primary-50 px-2 py-0.5 text-[10px] font-bold text-brand">
+                              {t.kategoriTarget}
+                            </span>
+                          )}
+                        </div>
                         <p className="font-heading text-body-md font-semibold text-ink">
                           {t.namaTarget}
                         </p>
@@ -250,7 +257,8 @@ export function DosenTicketList({ userFullName }: DosenTicketListProps) {
 
                       <td className="px-4 py-4 min-w-[160px]">
                         <p className="text-body-sm font-medium text-ink mb-1.5">
-                          {t.progresSubmisiCount}/{t.kuantitasDitugaskan} ·{" "}
+                          {t.progresSubmisiCount.toLocaleString("id-ID")}/
+                          {t.kuantitasDitugaskan.toLocaleString("id-ID")} ·{" "}
                           {t.progresPersen}%
                         </p>
                         <div className="h-2 w-32 rounded-full bg-border-soft overflow-hidden">

@@ -1,4 +1,8 @@
-import type { FormatBuktiItem } from "@/modules/target";
+import type {
+  FormatBuktiItem,
+  JenisHasilSkpType,
+  KategoriTargetType,
+} from "@/modules/target";
 
 export const STATUS_TIKET_VALUES = [
   "Ditugaskan",
@@ -44,6 +48,8 @@ export interface TicketItem {
   kodeTiket: string;
   targetId: string;
   kodeTarget: string;
+  kategoriTarget?: KategoriTargetType;
+  jenisHasilTarget?: JenisHasilSkpType;
   namaTarget: string;
   satuan: string;
   tahunTarget: number;

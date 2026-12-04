@@ -1,6 +1,7 @@
 import { apiFetch } from "@/lib/http";
 import { uploadStoredFile } from "@/lib/upload-client";
 import type {
+  CreateBatchTiketInput,
   CreateTiketInput,
   SubmitBuktiInput,
   VerifyTiketInput,
@@ -38,6 +39,15 @@ export async function createTicketApi(
   input: CreateTiketInput,
 ): Promise<{ data: TicketItem }> {
   return apiFetch<{ data: TicketItem }>("/api/tiket", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export async function createBatchTicketsApi(
+  input: CreateBatchTiketInput,
+): Promise<{ data: TicketItem[]; count: number }> {
+  return apiFetch<{ data: TicketItem[]; count: number }>("/api/tiket", {
     method: "POST",
     body: JSON.stringify(input),
   });

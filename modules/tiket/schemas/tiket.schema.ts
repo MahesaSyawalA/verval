@@ -54,7 +54,30 @@ export const verifyTiketSchema = z
     }
   });
 
+export const batchAssignmentRowSchema = z.object({
+  dosenId: z.string().trim().min(1, "Dosen wajib dipilih."),
+  kuantitasDitugaskan: z.coerce
+    .number()
+    .int("Kuantitas harus bilangan bulat.")
+    .min(1, "Kuantitas dibebankan minimal 1."),
+});
+
+export const createBatchTiketSchema = z.object({
+  targetId: z.string().trim().min(1, "Master target wajib dipilih."),
+  assignments: z
+    .array(batchAssignmentRowSchema)
+    .min(1, "Minimal 1 dosen harus dipilih untuk ditugaskan.")
+    .max(50, "Maksimal 50 dosen dalam satu kali pembagian."),
+  tenggatWaktu: z.string().trim().min(1, "Tenggat waktu wajib diisi."),
+  prioritas: z.enum(PRIORITAS_TIKET_VALUES, {
+    message: "Prioritas tidak valid.",
+  }),
+  isReminderActive: z.boolean().default(true),
+  catatanKaprodi: z.string().trim().optional(),
+});
+
 export type CreateTiketInput = z.infer<typeof createTiketSchema>;
+export type CreateBatchTiketInput = z.infer<typeof createBatchTiketSchema>;
 export type StatusTransitionInput = z.infer<typeof statusTransitionSchema>;
 export type SubmitBuktiInput = z.infer<typeof submitBuktiSchema>;
 export type VerifyTiketInput = z.infer<typeof verifyTiketSchema>;

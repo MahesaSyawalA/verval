@@ -240,9 +240,16 @@ export function KaprodiTicketList({ userFullName }: KaprodiTicketListProps) {
                       )}
                     >
                       <td className="px-4 py-4">
-                        <p className="font-heading text-body-sm font-bold text-brand">
-                          {t.kodeTiket}
-                        </p>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <p className="font-heading text-body-sm font-bold text-brand">
+                            {t.kodeTiket}
+                          </p>
+                          {t.kategoriTarget && (
+                            <span className="rounded-full bg-primary-50 px-2 py-0.5 text-[10px] font-bold text-brand">
+                              {t.kategoriTarget}
+                            </span>
+                          )}
+                        </div>
                         <p className="font-heading text-body-md font-semibold text-ink">
                           {t.namaTarget}
                         </p>
@@ -264,7 +271,8 @@ export function KaprodiTicketList({ userFullName }: KaprodiTicketListProps) {
 
                       <td className="px-4 py-4 min-w-[160px]">
                         <p className="text-body-sm font-medium text-ink mb-1.5">
-                          {t.progresSubmisiCount}/{t.kuantitasDitugaskan} ·{" "}
+                          {t.progresSubmisiCount.toLocaleString("id-ID")}/
+                          {t.kuantitasDitugaskan.toLocaleString("id-ID")} ·{" "}
                           {t.progresPersen}%
                         </p>
                         <div className="h-2 w-32 rounded-full bg-border-soft overflow-hidden">

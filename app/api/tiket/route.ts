@@ -3,8 +3,12 @@ import { apiError, formatZodError, handleRouteError } from "@/lib/http";
 import { protectPayload, sanitizeString } from "@/lib/security";
 import { PRIVILEGED_ROLES, STAFF_ROLES } from "@/config/roles";
 import { requireServerSession } from "@/lib/session";
-import { createTiketSchema } from "@/modules/tiket/schemas/tiket.schema";
 import {
+  createBatchTiketSchema,
+  createTiketSchema,
+} from "@/modules/tiket/schemas/tiket.schema";
+import {
+  createBatchTicketAssignments,
   createTicketAssignment,
   listDosenOptions,
   listTicketsForUser,
@@ -38,6 +42,33 @@ export async function POST(request: NextRequest) {
     const session = await requireServerSession(PRIVILEGED_ROLES);
     const rawBody = await request.json().catch(() => null);
     const body = protectPayload(rawBody);
+
+    if (
+      body &&
+      typeof body === "object" &&
+      "assignments" in body &&
+      Array.isArray((body as { assignments?: unknown }).assignments)
+    ) {
+      const parsedBatch = createBatchTiketSchema.safeParse(body);
+      if (!parsedBatch.success) {
+        return apiError(
+          "VALIDATION_ERROR",
+          "Data pembagian penugasan multi-dosen tidak valid.",
+          400,
+          formatZodError(parsedBatch.error),
+        );
+      }
+
+      const data = await createBatchTicketAssignments(
+        parsedBatch.data,
+        session.id,
+      );
+      return NextResponse.json(
+        { data, count: data.length },
+        { status: 201 },
+      );
+    }
+
     const parsed = createTiketSchema.safeParse(body);
 
     if (!parsed.success) {

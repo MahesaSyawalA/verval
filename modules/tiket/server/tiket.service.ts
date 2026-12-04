@@ -2,6 +2,7 @@ import { isPrivilegedRole, type UserRole } from "@/config/roles";
 import { AppError } from "@/lib/http";
 import { createEventNotifikasi } from "@/modules/notifikasi/server/notifikasi.service";
 import type {
+  CreateBatchTiketInput,
   CreateTiketInput,
   SubmitBuktiInput,
   VerifyTiketInput,
@@ -141,6 +142,48 @@ export async function createTicketAssignment(
   }
 
   return created;
+}
+
+/**
+ * Membagi satu Master Target ke beberapa dosen sekaligus dengan kuantitas masing-masing
+ * (sesuai pola Matriks Peran Hasil SKP Prodi RPL).
+ */
+export async function createBatchTicketAssignments(
+  input: CreateBatchTiketInput,
+  aktorId: string,
+  deps: TiketRepositoryDeps = defaultDeps,
+): Promise<TicketItem[]> {
+  const seenDosen = new Set<string>();
+  for (const row of input.assignments) {
+    if (seenDosen.has(row.dosenId)) {
+      throw new AppError(
+        "VALIDATION_ERROR",
+        "Setiap dosen hanya boleh dipilih satu kali dalam satu pembagian target.",
+        400,
+      );
+    }
+    seenDosen.add(row.dosenId);
+  }
+
+  const createdList: TicketItem[] = [];
+  for (const row of input.assignments) {
+    const created = await createTicketAssignment(
+      {
+        targetId: input.targetId,
+        dosenId: row.dosenId,
+        kuantitasDitugaskan: row.kuantitasDitugaskan,
+        tenggatWaktu: input.tenggatWaktu,
+        prioritas: input.prioritas,
+        isReminderActive: input.isReminderActive,
+        catatanKaprodi: input.catatanKaprodi,
+      },
+      aktorId,
+      deps,
+    );
+    createdList.push(created);
+  }
+
+  return createdList;
 }
 
 export async function transitionTicketStatus(
