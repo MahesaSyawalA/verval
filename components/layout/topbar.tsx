@@ -28,7 +28,7 @@ export function Topbar({
   const resolvedSubtitle = subtitle ?? ROLE_METADATA[role]?.subtitle ?? "";
 
   return (
-    <header className="sticky top-0 z-30 -mx-4 -mt-5 mb-5 px-4 py-3 sm:-mx-7 sm:-mt-6 sm:mb-6 sm:px-7 bg-surface/90 backdrop-blur-md border-b border-border-soft/60 transition-all lg:static lg:bg-transparent lg:border-none lg:p-0 lg:m-0 lg:pb-6">
+    <header className="sticky top-0 z-40 -mx-4 -mt-5 mb-5 px-4 py-3 sm:-mx-7 sm:-mt-6 sm:mb-6 sm:px-7 bg-surface/90 backdrop-blur-md border-b border-border-soft/60 transition-all lg:relative lg:z-40 lg:bg-transparent lg:backdrop-blur-none lg:border-none lg:p-0 lg:m-0 lg:pb-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         {/* Left Side: Hamburger Trigger (mobile/tablet) + Logo + Greeting */}
         <div className="flex items-center gap-3">

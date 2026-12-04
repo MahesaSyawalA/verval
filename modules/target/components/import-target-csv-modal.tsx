@@ -119,7 +119,7 @@ export function ImportTargetCsvModal({
       subtitle="Unggah tabel Perjanjian Kinerja (IKU, IKK, IKF, IKP) secara massal"
       size="lg"
       footer={
-        <>
+        <div className="flex flex-wrap items-center justify-end gap-3">
           <Button
             variant="outline"
             size="md"
@@ -137,7 +137,7 @@ export function ImportTargetCsvModal({
           >
             Impor {validInputs.length > 0 ? `${validInputs.length} Target` : "Target"}
           </Button>
-        </>
+        </div>
       }
     >
       <div className="space-y-4">

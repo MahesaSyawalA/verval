@@ -140,7 +140,7 @@ export function NotificationDropdown({
         <div
           role="dialog"
           aria-label="Panel Notifikasi"
-          className="absolute right-0 top-14 z-50 w-[350px] sm:w-[390px] rounded-[24px] border border-border-soft bg-card p-4 shadow-xl"
+          className="absolute right-0 top-14 z-50 w-[calc(100vw-2rem)] max-w-[390px] sm:w-[390px] rounded-[24px] border border-border-soft bg-card p-4 shadow-xl"
         >
           <div className="mb-3 flex items-center justify-between px-1">
             <h2 className="font-heading text-body font-bold text-ink">
@@ -161,7 +161,7 @@ export function NotificationDropdown({
               Belum ada notifikasi terbaru.
             </div>
           ) : (
-            <div className="max-h-[420px] space-y-2.5 overflow-y-auto pr-0.5">
+            <div className="max-h-[420px] space-y-2.5 overflow-y-auto no-scrollbar pr-0.5">
               {displayedItems.map((item) => {
                 const badge = getNotifikasiBadgeProps(item.tipeNotifikasi);
                 return (
