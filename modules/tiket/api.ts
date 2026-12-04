@@ -89,3 +89,23 @@ export async function uploadBuktiFileApi(
 ): Promise<{ path: string; fileName: string; size: number }> {
   return uploadStoredFile(file, "bukti", "Gagal mengunggah berkas bukti.");
 }
+
+export async function uploadSuratTugasFileApi(
+  file: File,
+): Promise<{ path: string; fileName: string; size: number }> {
+  return uploadStoredFile(
+    file,
+    "surat-tugas",
+    "Gagal mengunggah surat penugasan.",
+  );
+}
+
+export async function updateTicketSuratTugasApi(
+  id: string,
+  fileSuratTugas: string | null,
+): Promise<{ data: TicketItem }> {
+  return apiFetch<{ data: TicketItem }>(`/api/tiket/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify({ fileSuratTugas }),
+  });
+}

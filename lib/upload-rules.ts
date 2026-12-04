@@ -11,6 +11,7 @@ export const UPLOAD_FOLDERS = [
   "dokumentasi",
   "lampiran",
   "absensi",
+  "surat-tugas",
 ] as const;
 
 export type UploadFolder = (typeof UPLOAD_FOLDERS)[number];
@@ -21,6 +22,7 @@ const ALLOWED_EXTENSIONS: Record<UploadFolder, readonly string[]> = {
   dokumentasi: ["png", "jpg", "jpeg", "webp"],
   lampiran: ["pdf", "ppt", "pptx", "doc", "docx"],
   absensi: ["pdf", "png", "jpg", "jpeg", "webp"],
+  "surat-tugas": ["pdf", "doc", "docx", "png", "jpg", "jpeg"],
 };
 
 const CONTENT_TYPE_BY_EXTENSION: Record<string, string> = {
@@ -35,12 +37,13 @@ const CONTENT_TYPE_BY_EXTENSION: Record<string, string> = {
   pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
 };
 
-/** Hanya Kaprodi/Admin yang menyiapkan surat undangan; folder lain terbuka untuk semua. */
+/** Hanya Kaprodi/Admin yang menyiapkan surat undangan & surat tugas; folder lain terbuka untuk semua. */
 const UPLOAD_ROLES: Partial<Record<UploadFolder, readonly UserRole[]>> = {
   undangan: ["Kaprodi", "Admin", "Staff_Kaprodi"],
+  "surat-tugas": ["Kaprodi", "Admin", "Staff_Kaprodi"],
 };
 
-const PATHNAME_PATTERN = /^(bukti|undangan|dokumentasi|lampiran|absensi)\/([A-Za-z0-9._-]+)$/;
+const PATHNAME_PATTERN = /^(bukti|undangan|dokumentasi|lampiran|absensi|surat-tugas)\/([A-Za-z0-9._-]+)$/;
 
 export function isUploadFolder(value: unknown): value is UploadFolder {
   return (

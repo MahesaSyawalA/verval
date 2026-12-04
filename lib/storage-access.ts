@@ -13,7 +13,7 @@ export {
 
 type StorageDb = Pick<
   typeof prisma,
-  "isian_bukti" | "rapat" | "dokumentasi" | "notulensi"
+  "isian_bukti" | "rapat" | "dokumentasi" | "notulensi" | "tiket_penugasan"
 >;
 
 /**
@@ -72,6 +72,13 @@ export async function canReadStoredFile(
       return Boolean(
         await db.rapat.findFirst({
           where: { file_daftar_hadir: relativePath, ...rapatMilikku },
+          select: { id: true },
+        }),
+      );
+    case "surat-tugas":
+      return Boolean(
+        await db.tiket_penugasan.findFirst({
+          where: { file_surat_tugas: relativePath, dosen_id: actor.id },
           select: { id: true },
         }),
       );

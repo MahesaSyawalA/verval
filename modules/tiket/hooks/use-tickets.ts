@@ -9,6 +9,7 @@ import {
   fetchTicketByIdApi,
   fetchTicketsApi,
   submitTicketBuktiApi,
+  updateTicketSuratTugasApi,
   verifyTicketApi,
 } from "../api";
 import type {
@@ -93,6 +94,18 @@ export function useEvaluateTicket(ticketId: string) {
   return useMutation({
     mutationFn: (input: EvaluateTiketInput) =>
       evaluateTicketApi(ticketId, input),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: TICKETS_QUERY_KEY });
+    },
+  });
+}
+
+export function useUpdateSuratTugas(ticketId: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (fileSuratTugas: string | null) =>
+      updateTicketSuratTugasApi(ticketId, fileSuratTugas),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: TICKETS_QUERY_KEY });
     },

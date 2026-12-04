@@ -1,7 +1,7 @@
 "use client";
 
-import { Sparkles, X } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { Sparkles, UploadCloud, X } from "lucide-react";
+import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import {
   Alert,
   alertToast,
@@ -19,6 +19,7 @@ import {
   KATEGORI_TARGET_META,
   type MasterTargetItem,
 } from "@/modules/target";
+import { uploadSuratTugasFileApi } from "../api";
 import { useCreateBatchTickets, useCreateTicket } from "../hooks/use-tickets";
 import {
   createBatchTiketSchema,
@@ -64,6 +65,12 @@ export function CreateTicketModal({
   const [prioritas, setPrioritas] = useState<PrioritasTiketType>("Normal");
   const [catatanKaprodi, setCatatanKaprodi] = useState("");
   const [isReminderActive, setIsReminderActive] = useState(true);
+  const [fileSuratTugas, setFileSuratTugas] = useState<string | null>(null);
+  const [suratTugasFileName, setSuratTugasFileName] = useState<string | null>(
+    null,
+  );
+  const [isUploadingSurat, setIsUploadingSurat] = useState(false);
+  const suratInputRef = useRef<HTMLInputElement | null>(null);
 
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -138,6 +145,27 @@ export function CreateTicketModal({
     );
   }
 
+  async function handleSuratFileChange(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setIsUploadingSurat(true);
+    setFormError(null);
+    try {
+      const uploaded = await uploadSuratTugasFileApi(file);
+      setFileSuratTugas(uploaded.path);
+      setSuratTugasFileName(uploaded.fileName);
+    } catch (err) {
+      setFormError(
+        err instanceof AppError
+          ? err.message
+          : "Gagal mengunggah berkas surat penugasan.",
+      );
+    } finally {
+      setIsUploadingSurat(false);
+      e.target.value = "";
+    }
+  }
+
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setFieldErrors({});
@@ -156,6 +184,7 @@ export function CreateTicketModal({
       prioritas,
       isReminderActive,
       catatanKaprodi: catatanKaprodi.trim() || undefined,
+      fileSuratTugas: fileSuratTugas || undefined,
     });
 
     if (!sanitizedMeta) {
@@ -469,6 +498,52 @@ export function CreateTicketModal({
           value={catatanKaprodi}
           onChange={(e) => setCatatanKaprodi(e.target.value)}
         />
+
+        {/* Opsional: Unggah Surat Penugasan */}
+        <div className="space-y-2">
+          <span className="block text-body-sm font-semibold text-ink">
+            Surat Penugasan (Opsional)
+          </span>
+          <input
+            ref={suratInputRef}
+            type="file"
+            accept=".pdf,.doc,.docx,.png,.jpg,.jpeg"
+            onChange={handleSuratFileChange}
+            className="hidden"
+          />
+          {fileSuratTugas && suratTugasFileName ? (
+            <div className="flex items-center justify-between gap-3 rounded-2xl border border-border-soft bg-surface px-4 py-2.5">
+              <p className="truncate text-body-sm font-medium text-ink">
+                {suratTugasFileName}
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setFileSuratTugas(null);
+                  setSuratTugasFileName(null);
+                }}
+                aria-label="Hapus lampiran surat penugasan"
+                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-danger-bg text-danger-ink hover:opacity-80 cursor-pointer"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              disabled={isUploadingSurat}
+              onClick={() => suratInputRef.current?.click()}
+              className="flex w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-border-default bg-surface/60 px-4 py-3 text-body-sm font-semibold text-brand hover:bg-primary-50/60 transition-colors cursor-pointer"
+            >
+              <UploadCloud className="h-4 w-4" />
+              <span>
+                {isUploadingSurat
+                  ? "Mengunggah surat penugasan..."
+                  : "Unggah berkas Surat Penugasan (PDF / DOCX / Gambar)"}
+              </span>
+            </button>
+          )}
+        </div>
 
         <div className="flex items-center justify-between rounded-2xl bg-surface px-4 py-3">
           <div>

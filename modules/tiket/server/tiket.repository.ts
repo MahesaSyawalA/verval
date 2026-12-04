@@ -88,6 +88,7 @@ function mapTicketRecord(record: RawTicketRecord): TicketItem {
     isReminderActive: record.is_reminder_active,
     status: record.status,
     catatanKaprodi: record.catatan_kaprodi,
+    fileSuratTugas: record.file_surat_tugas ?? null,
     tanggalDibuat: record.tanggal_dibuat.toISOString(),
     dosenId: record.dosen_id,
     dosenNama: record.dosen.nama_lengkap,
@@ -256,6 +257,7 @@ export async function insertTicketRecord(
       is_reminder_active: input.isReminderActive,
       status: "Ditugaskan",
       catatan_kaprodi: input.catatanKaprodi || null,
+      file_surat_tugas: input.fileSuratTugas || null,
       riwayat_tiket: {
         create: [
           {
@@ -446,6 +448,19 @@ export async function saveTicketEvaluationRecord(
       },
       include: TICKET_INCLUDE,
     });
+  });
+
+  return mapTicketRecord(updated);
+}
+
+export async function updateTicketSuratTugasRecord(
+  ticketId: string,
+  fileSuratTugas: string | null,
+): Promise<TicketItem> {
+  const updated = await db.tiket_penugasan.update({
+    where: { id: ticketId },
+    data: { file_surat_tugas: fileSuratTugas },
+    include: TICKET_INCLUDE,
   });
 
   return mapTicketRecord(updated);

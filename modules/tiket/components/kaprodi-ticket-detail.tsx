@@ -16,6 +16,7 @@ import { validateAndSanitizeForm } from "@/lib/security-client";
 import { useTicketDetail, useVerifyTicket } from "../hooks/use-tickets";
 import { verifyTiketSchema } from "../schemas/tiket.schema";
 import { EvaluasiSkpCard } from "./evaluasi-skp-card";
+import { SuratTugasCard } from "./surat-tugas-card";
 
 export interface KaprodiTicketDetailProps {
   ticketId: string;
@@ -174,26 +175,14 @@ export function KaprodiTicketDetail({
 
           <Card className="p-6 space-y-4">
             <h3 className="font-heading text-h6 font-bold text-ink">
-              Bukti Kegiatan
+              Bukti Kegiatan &amp; Surat Penugasan
             </h3>
 
-            <div className="flex items-center justify-between rounded-2xl bg-surface px-4 py-3">
-              <div className="flex items-center gap-3">
-                <span className="inline-flex items-center rounded-full bg-danger-bg px-3 py-1 text-body-sm font-bold text-danger-ink">
-                  PDF
-                </span>
-                <div>
-                  <p className="text-body-sm font-semibold text-ink">
-                    Surat_Tugas_
-                    {ticket.kodeTiket.replace(/[^0-9]/g, "") || "014"}.pdf
-                  </p>
-                  <p className="text-[12px] text-ink-muted">
-                    214 KB &middot; diunggah 05 Apr 2026
-                  </p>
-                </div>
-              </div>
-              <StatusChip status="Surat_Tugas" tone="success" />
-            </div>
+            <SuratTugasCard
+              ticketId={ticket.id}
+              fileSuratTugas={ticket.fileSuratTugas}
+              canManage={true}
+            />
 
             <div className="space-y-2.5 pt-1">
               <p className="text-body-sm font-semibold text-ink">

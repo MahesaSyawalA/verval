@@ -184,7 +184,7 @@ export function UploadBuktiModal({
 
         <div className="space-y-2.5">
           <span className="block text-body-sm font-semibold text-ink">
-            Surat Tugas
+            Berkas Bukti Pendukung (Opsional)
           </span>
 
           <input
@@ -209,7 +209,7 @@ export function UploadBuktiModal({
                 : "Tarik file ke sini atau klik untuk memilih"}
             </p>
             <p className="mt-0.5 text-body-sm text-ink-muted">
-              PDF maksimal 5 MB
+              PDF, gambar, atau DOCX maksimal 10 MB
             </p>
           </button>
 

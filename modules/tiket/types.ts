@@ -95,6 +95,7 @@ export interface TicketItem {
   isReminderActive: boolean;
   status: StatusTiketType;
   catatanKaprodi: string | null;
+  fileSuratTugas?: string | null;
   tanggalDibuat: string;
   dosenId: string;
   dosenNama: string;

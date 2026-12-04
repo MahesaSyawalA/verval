@@ -6,6 +6,7 @@ import { Button, Card, ErrorState, Skeleton, StatusChip } from "@/components/ui"
 import { getInitials } from "@/lib/utils";
 import { useSubmitBukti, useTicketDetail } from "../hooks/use-tickets";
 import { EvaluasiSkpCard } from "./evaluasi-skp-card";
+import { SuratTugasCard } from "./surat-tugas-card";
 import { UploadBuktiModal } from "./upload-bukti-modal";
 
 export interface DosenTicketDetailProps {
@@ -139,26 +140,14 @@ export function DosenTicketDetail({
 
           <Card className="p-6 space-y-4">
             <h3 className="font-heading text-h6 font-bold text-ink">
-              Bukti Kegiatan
+              Bukti Kegiatan &amp; Surat Penugasan
             </h3>
 
-            <div className="flex items-center justify-between rounded-2xl bg-surface px-4 py-3">
-              <div className="flex items-center gap-3">
-                <span className="inline-flex items-center rounded-full bg-danger-bg px-3 py-1 text-body-sm font-bold text-danger-ink">
-                  PDF
-                </span>
-                <div>
-                  <p className="text-body-sm font-semibold text-ink">
-                    Surat_Tugas_
-                    {ticket.kodeTiket.replace(/[^0-9]/g, "") || "017"}.pdf
-                  </p>
-                  <p className="text-[12px] text-ink-muted">
-                    198 KB &middot; diunggah 15 Okt 2026
-                  </p>
-                </div>
-              </div>
-              <StatusChip status="Surat tugas" tone="success" />
-            </div>
+            <SuratTugasCard
+              ticketId={ticket.id}
+              fileSuratTugas={ticket.fileSuratTugas}
+              canManage={false}
+            />
 
             <div className="space-y-2.5 pt-1">
               <p className="text-body-sm font-semibold text-ink">
@@ -284,7 +273,7 @@ export function DosenTicketDetail({
               </div>
               <p className="text-body-sm text-ink leading-relaxed">
                 {ticket.catatanKaprodi ??
-                  "Silakan lengkapi seluruh format isian bukti sesuai ketentuan master target dan unggah surat tugas pendukung."}
+                  "Silakan lengkapi seluruh format isian bukti sesuai ketentuan master target."}
               </p>
             </div>
 

@@ -27,6 +27,7 @@ import {
   saveTicketBuktiAndStatus,
   saveTicketEvaluationRecord,
   updateTicketStatusWithHistory,
+  updateTicketSuratTugasRecord,
 } from "./tiket.repository";
 
 /**
@@ -197,6 +198,7 @@ export async function createBatchTicketAssignments(
         prioritas: input.prioritas,
         isReminderActive: input.isReminderActive,
         catatanKaprodi: input.catatanKaprodi,
+        fileSuratTugas: input.fileSuratTugas,
       },
       aktorId,
       deps,
@@ -412,4 +414,22 @@ export async function evaluateTicketSkp(
   }
 
   return updated;
+}
+
+export async function updateTicketSuratTugas(
+  ticketId: string,
+  fileSuratTugas: string | null,
+  actor: { id: string; role: UserRole },
+  deps: TiketRepositoryDeps = defaultDeps,
+): Promise<TicketItem> {
+  if (!isPrivilegedRole(actor.role)) {
+    throw new AppError(
+      "FORBIDDEN",
+      "Hanya Kaprodi atau Admin yang dapat mengunggah atau mengubah Surat Penugasan.",
+      403,
+    );
+  }
+
+  await getTicketDetailForUser(ticketId, actor, deps);
+  return updateTicketSuratTugasRecord(ticketId, fileSuratTugas);
 }

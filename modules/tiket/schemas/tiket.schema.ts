@@ -21,6 +21,7 @@ export const createTiketSchema = z.object({
   }),
   isReminderActive: z.boolean().default(true),
   catatanKaprodi: z.string().trim().optional(),
+  fileSuratTugas: z.string().trim().max(255).nullable().optional(),
 });
 
 export const statusTransitionSchema = z.object({
@@ -78,6 +79,7 @@ export const createBatchTiketSchema = z.object({
   }),
   isReminderActive: z.boolean().default(true),
   catatanKaprodi: z.string().trim().optional(),
+  fileSuratTugas: z.string().trim().max(255).nullable().optional(),
 });
 
 export const evaluateTiketSchema = z.object({
@@ -93,9 +95,14 @@ export const evaluateTiketSchema = z.object({
     .max(2000, "Umpan balik maksimal 2000 karakter."),
 });
 
+export const updateSuratTugasSchema = z.object({
+  fileSuratTugas: z.string().trim().max(255).nullable(),
+});
+
 export type CreateTiketInput = z.infer<typeof createTiketSchema>;
 export type CreateBatchTiketInput = z.infer<typeof createBatchTiketSchema>;
 export type StatusTransitionInput = z.infer<typeof statusTransitionSchema>;
 export type SubmitBuktiInput = z.infer<typeof submitBuktiSchema>;
 export type VerifyTiketInput = z.infer<typeof verifyTiketSchema>;
 export type EvaluateTiketInput = z.infer<typeof evaluateTiketSchema>;
+export type UpdateSuratTugasInput = z.infer<typeof updateSuratTugasSchema>;

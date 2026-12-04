@@ -163,6 +163,7 @@ model tiket_penugasan {
   is_reminder_active   Boolean           @default(true)
   status               StatusTiket       @default(Ditugaskan)
   catatan_kaprodi      String?           @db.Text
+  file_surat_tugas     String?           @db.VarChar(255)
   tanggal_dibuat       DateTime          @default(now())
   dosen_id             String            @db.Char(36)
 
