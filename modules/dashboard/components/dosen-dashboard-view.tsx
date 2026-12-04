@@ -94,6 +94,8 @@ export function DosenDashboardView({ initialData }: DosenDashboardViewProps) {
         categories={data.skpCategories}
         evaluasi={data.skpEvaluasi}
         isFetching={isFetching}
+        pdfHref={`/api/skp/evaluasi-pdf${numericYear ? `?tahun=${numericYear}` : ""}`}
+        pdfLabel="Evaluasi SKP Saya (PDF)"
       />
 
       {/* Row 1: 4 StatCards */}

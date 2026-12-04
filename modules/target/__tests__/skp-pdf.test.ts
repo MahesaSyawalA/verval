@@ -1,0 +1,113 @@
+// @vitest-environment node
+import { PDFDocument } from "pdf-lib";
+import { describe, expect, it } from "vitest";
+import {
+  generateEvaluasiSkpPdf,
+  generateMatriksPeranHasilPdf,
+} from "../server/skp-pdf.service";
+
+describe("SKP PDF Generators (Matriks Peran Hasil & Evaluasi Kinerja SKP)", () => {
+  it("generates a valid A4 Landscape PDF for Matriks Peran Hasil", async () => {
+    const bytes = await generateMatriksPeranHasilPdf(
+      [
+        {
+          kodeTarget: "IKU-01",
+          kategori: "IKU",
+          jenisHasil: "Utama",
+          namaTarget:
+            "Persentase mahasiswa Diploma dan Sarjana berprestasi di luar Program Studi",
+          deskripsiIndikator:
+            "30% dari total 405 mahasiswa aktif meraih prestasi tingkat regional, nasional, atau internasional.",
+          kuantitasTotal: 121,
+          satuan: "Mahasiswa",
+          tahun: 2026,
+          penanggungJawab: [
+            { dosenNama: "Hendriyana, S.T., M.Kom.", kuantitasDitugaskan: 15 },
+            { dosenNama: "Raditya Muhammad, M.T.", kuantitasDitugaskan: 20 },
+          ],
+        },
+        {
+          kodeTarget: "IKK-01",
+          kategori: "IKK",
+          jenisHasil: "Utama",
+          namaTarget: "Jumlah donasi alumni & mitra",
+          deskripsiIndikator: "Minimal Rp10.000.000 in cash / in kind.",
+          kuantitasTotal: 10000000,
+          satuan: "Rupiah",
+          tahun: 2026,
+          penanggungJawab: [
+            {
+              dosenNama: "Indira Syawanodya, M.Kom.",
+              kuantitasDitugaskan: 10000000,
+            },
+          ],
+        },
+      ],
+      2026,
+    );
+
+    expect(bytes.byteLength).toBeGreaterThan(2000);
+    expect(Buffer.from(bytes.slice(0, 5)).toString("ascii")).toBe("%PDF-");
+
+    const parsed = await PDFDocument.load(bytes);
+    expect(parsed.getPageCount()).toBeGreaterThanOrEqual(1);
+    const { width, height } = parsed.getPage(0).getSize();
+    expect(width).toBeGreaterThan(height); // A4 Landscape
+  });
+
+  it("generates a valid A4 Landscape PDF for Evaluasi Kinerja SKP (Utama & Tambahan)", async () => {
+    const bytes = await generateEvaluasiSkpPdf({
+      tahun: 2026,
+      dosen: {
+        id: "dosen-hendri",
+        namaLengkap: "Hendriyana, S.T., M.Kom.",
+        nip: "920190219870504101",
+        role: "Dosen",
+      },
+      tickets: [
+        {
+          kodeTiket: "#TGT-001",
+          kodeTarget: "IKU-01",
+          kategori: "IKU",
+          jenisHasil: "Utama",
+          namaTarget: "Mahasiswa berprestasi di luar Program Studi",
+          deskripsiIndikator: "Setiap dosen PA membimbing 15 mahasiswa.",
+          kuantitasDitugaskan: 15,
+          realisasiKuantitas: 12,
+          satuan: "Mahasiswa",
+          status: "Dikerjakan",
+          ratingEkspektasi: "Di_Bawah_Ekspektasi",
+          umpanBalikKaprodi:
+            "Kaprodi: capaian 12 dari 15 mahasiswa, perlu peningkatan pendampingan.",
+          catatanKaprodi: null,
+          buktiRingkasan: ["Sertifikat: https://spot.upi.edu/bukti"],
+        },
+        {
+          kodeTiket: "#TGT-002",
+          kodeTarget: "IKP-01",
+          kategori: "IKP",
+          jenisHasil: "Tambahan",
+          namaTarget: "Pengelola jurnal ilmiah SEICT & TEKMULOGI",
+          deskripsiIndikator: "Terbit tepat waktu 2 issue dalam 1 tahun.",
+          kuantitasDitugaskan: 2,
+          realisasiKuantitas: 2,
+          satuan: "Issue",
+          status: "Tercapai",
+          ratingEkspektasi: "Sesuai_Ekspektasi",
+          umpanBalikKaprodi:
+            "Kaprodi: jurnal SEICT & TEKMULOGI terbit tepat waktu.",
+          catatanKaprodi: null,
+          buktiRingkasan: ["Tautan: https://ejournal.upi.edu/index.php/SEICT"],
+        },
+      ],
+    });
+
+    expect(bytes.byteLength).toBeGreaterThan(2000);
+    expect(Buffer.from(bytes.slice(0, 5)).toString("ascii")).toBe("%PDF-");
+
+    const parsed = await PDFDocument.load(bytes);
+    expect(parsed.getPageCount()).toBeGreaterThanOrEqual(1);
+    const { width, height } = parsed.getPage(0).getSize();
+    expect(width).toBeGreaterThan(height); // A4 Landscape
+  });
+});

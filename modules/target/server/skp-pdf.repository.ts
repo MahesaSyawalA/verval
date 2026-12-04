@@ -1,0 +1,159 @@
+import { db } from "@/lib/db";
+import type {
+  JenisHasilSkpType,
+  KategoriTargetType,
+} from "../types";
+
+export interface MatriksPeranHasilRow {
+  kodeTarget: string;
+  kategori: KategoriTargetType;
+  jenisHasil: JenisHasilSkpType;
+  namaTarget: string;
+  deskripsiIndikator: string | null;
+  kuantitasTotal: number;
+  satuan: string;
+  tahun: number;
+  penanggungJawab: Array<{
+    dosenNama: string;
+    kuantitasDitugaskan: number;
+  }>;
+}
+
+export interface EvaluasiSkpTicketRow {
+  kodeTiket: string;
+  kodeTarget: string;
+  kategori: KategoriTargetType;
+  jenisHasil: JenisHasilSkpType;
+  namaTarget: string;
+  deskripsiIndikator: string | null;
+  kuantitasDitugaskan: number;
+  realisasiKuantitas: number | null;
+  satuan: string;
+  status: string;
+  ratingEkspektasi:
+    | "Di_Bawah_Ekspektasi"
+    | "Sesuai_Ekspektasi"
+    | "Di_Atas_Ekspektasi"
+    | null;
+  umpanBalikKaprodi: string | null;
+  catatanKaprodi: string | null;
+  buktiRingkasan: string[];
+}
+
+export interface EvaluasiSkpDosenData {
+  tahun: number;
+  dosen: {
+    id: string;
+    namaLengkap: string;
+    nip: string;
+    role: string;
+  };
+  tickets: EvaluasiSkpTicketRow[];
+}
+
+export async function fetchMatriksPeranHasilData(
+  tahun?: number,
+): Promise<MatriksPeranHasilRow[]> {
+  const targets = await db.master_target.findMany({
+    where: tahun ? { tahun } : undefined,
+    include: {
+      tiket_penugasan: {
+        include: {
+          dosen: {
+            select: { nama_lengkap: true },
+          },
+        },
+        orderBy: {
+          dosen: { nama_lengkap: "asc" },
+        },
+      },
+    },
+    orderBy: [{ kategori: "asc" }, { kode_target: "asc" }],
+  });
+
+  return targets.map((t) => ({
+    kodeTarget: t.kode_target,
+    kategori: t.kategori,
+    jenisHasil: t.jenis_hasil,
+    namaTarget: t.nama_target,
+    deskripsiIndikator: t.deskripsi_indikator ?? null,
+    kuantitasTotal: t.kuantitas_total,
+    satuan: t.satuan,
+    tahun: t.tahun,
+    penanggungJawab: t.tiket_penugasan.map((tk) => ({
+      dosenNama: tk.dosen.nama_lengkap,
+      kuantitasDitugaskan: tk.kuantitas_ditugaskan,
+    })),
+  }));
+}
+
+export async function fetchEvaluasiSkpDosenData(
+  dosenId: string,
+  tahun?: number,
+): Promise<EvaluasiSkpDosenData | null> {
+  const dosen = await db.users.findUnique({
+    where: { id: dosenId },
+    select: {
+      id: true,
+      nama_lengkap: true,
+      nip: true,
+      role: true,
+    },
+  });
+
+  if (!dosen) return null;
+
+  const tickets = await db.tiket_penugasan.findMany({
+    where: {
+      dosen_id: dosenId,
+      ...(tahun ? { master_target: { tahun } } : {}),
+    },
+    include: {
+      master_target: true,
+      isian_bukti: {
+        include: {
+          format_bukti: { select: { nama_field: true } },
+        },
+        orderBy: { urutan_submisi: "asc" },
+      },
+    },
+    orderBy: [
+      { master_target: { jenis_hasil: "asc" } },
+      { master_target: { kode_target: "asc" } },
+    ],
+  });
+
+  const resolvedYear =
+    tahun ?? tickets[0]?.master_target.tahun ?? new Date().getFullYear();
+
+  return {
+    tahun: resolvedYear,
+    dosen: {
+      id: dosen.id,
+      namaLengkap: dosen.nama_lengkap,
+      nip: dosen.nip,
+      role: dosen.role,
+    },
+    tickets: tickets.map((tk) => {
+      const buktiRingkasan = tk.isian_bukti
+        .slice(0, 4)
+        .map((ib) => `${ib.format_bukti.nama_field}: ${ib.nilai_isian}`);
+      return {
+        kodeTiket: tk.kode_tiket,
+        kodeTarget: tk.master_target.kode_target,
+        kategori: tk.master_target.kategori,
+        jenisHasil: tk.master_target.jenis_hasil,
+        namaTarget: tk.master_target.nama_target,
+        deskripsiIndikator: tk.master_target.deskripsi_indikator ?? null,
+        kuantitasDitugaskan: tk.kuantitas_ditugaskan,
+        realisasiKuantitas: tk.realisasi_kuantitas ?? null,
+        satuan: tk.master_target.satuan,
+        status: tk.status,
+        ratingEkspektasi: tk.rating_ekspektasi ?? null,
+        umpanBalikKaprodi: tk.umpan_balik_kaprodi ?? null,
+        catatanKaprodi: tk.catatan_kaprodi ?? null,
+        buktiRingkasan,
+      };
+    }),
+  };
+}

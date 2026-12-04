@@ -1,6 +1,6 @@
 "use client";
 
-import { Plus, Upload } from "lucide-react";
+import { FileDown, Plus, Upload } from "lucide-react";
 import { useMemo, useState } from "react";
 import { PageHeader } from "@/components/layout";
 import {
@@ -330,6 +330,15 @@ export function MasterTargetView({ userFullName }: MasterTargetViewProps) {
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
+            <a
+              href={`/api/skp/matriks-pdf${tahunFilter !== "Semua" ? `?tahun=${tahunFilter}` : ""}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex h-11 items-center gap-2 rounded-2xl border border-border-default bg-card px-4 text-body-sm font-semibold text-ink hover:bg-primary-50 hover:text-brand transition-colors"
+            >
+              <FileDown className="h-4 w-4" />
+              <span>Matriks Peran Hasil (PDF)</span>
+            </a>
             <Button
               variant="outline"
               size="md"

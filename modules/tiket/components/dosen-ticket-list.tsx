@@ -1,5 +1,6 @@
 "use client";
 
+import { FileDown } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { PageHeader } from "@/components/layout";
@@ -150,38 +151,50 @@ export function DosenTicketList({ userFullName }: DosenTicketListProps) {
         </div>
 
         {/* Filter Controls */}
-        <div className="flex flex-wrap items-center gap-3">
-          <Select
-            id="dosen-status-select"
-            label="Status"
-            size="filter"
-            value={activeTab}
-            onChange={(e) =>
-              setActiveTab(e.target.value as "ALL" | StatusTiketType)
-            }
-            className="min-w-[160px]"
-            options={STATUS_TABS.map((tab) => ({
-              value: tab.key,
-              label: tab.label,
-            }))}
-          />
-
-          <div className="flex flex-col rounded-2xl border border-border-soft bg-card px-4 py-1.5 min-w-[260px] flex-1 max-w-sm transition-all duration-200 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/15">
-            <label
-              htmlFor="dosen-search-input"
-              className="text-[11px] text-ink-muted"
-            >
-              Pencarian
-            </label>
-            <BareInput
-              id="dosen-search-input"
-              type="search"
-              placeholder="Kode tiket, target, dosen..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="bg-transparent text-body-sm text-ink placeholder:text-ink-subtle focus:outline-none"
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-3 flex-1">
+            <Select
+              id="dosen-status-select"
+              label="Status"
+              size="filter"
+              value={activeTab}
+              onChange={(e) =>
+                setActiveTab(e.target.value as "ALL" | StatusTiketType)
+              }
+              className="min-w-[160px]"
+              options={STATUS_TABS.map((tab) => ({
+                value: tab.key,
+                label: tab.label,
+              }))}
             />
+
+            <div className="flex flex-col rounded-2xl border border-border-soft bg-card px-4 py-1.5 min-w-[260px] flex-1 max-w-sm transition-all duration-200 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/15">
+              <label
+                htmlFor="dosen-search-input"
+                className="text-[11px] text-ink-muted"
+              >
+                Pencarian
+              </label>
+              <BareInput
+                id="dosen-search-input"
+                type="search"
+                placeholder="Kode tiket, target, dosen..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="bg-transparent text-body-sm text-ink placeholder:text-ink-subtle focus:outline-none"
+              />
+            </div>
           </div>
+
+          <a
+            href="/api/skp/evaluasi-pdf"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex h-11 items-center gap-2 rounded-2xl border border-border-default bg-card px-4 text-body-sm font-semibold text-ink hover:bg-primary-50 hover:text-brand transition-colors"
+          >
+            <FileDown className="h-4 w-4" />
+            <span>Evaluasi SKP Saya (PDF)</span>
+          </a>
         </div>
 
         {/* Table */}

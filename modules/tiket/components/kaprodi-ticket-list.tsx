@@ -1,6 +1,6 @@
 "use client";
 
-import { Plus } from "lucide-react";
+import { FileDown, Plus } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { PageHeader } from "@/components/layout";
@@ -189,14 +189,33 @@ export function KaprodiTicketList({ userFullName }: KaprodiTicketListProps) {
             </div>
           </div>
 
-          <Button
-            variant="primary"
-            size="md"
-            leftIcon={<Plus className="h-4 w-4" />}
-            onClick={() => setCreateOpen(true)}
-          >
-            Buat Penugasan
-          </Button>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <a
+              href={
+                dosenFilter !== "ALL"
+                  ? `/api/skp/evaluasi-pdf?dosenId=${encodeURIComponent(dosenFilter)}`
+                  : "/api/skp/matriks-pdf"
+              }
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex h-11 items-center gap-2 rounded-2xl border border-border-default bg-card px-4 text-body-sm font-semibold text-ink hover:bg-primary-50 hover:text-brand transition-colors"
+            >
+              <FileDown className="h-4 w-4" />
+              <span>
+                {dosenFilter !== "ALL"
+                  ? "Evaluasi SKP Dosen (PDF)"
+                  : "Matriks Peran Hasil (PDF)"}
+              </span>
+            </a>
+            <Button
+              variant="primary"
+              size="md"
+              leftIcon={<Plus className="h-4 w-4" />}
+              onClick={() => setCreateOpen(true)}
+            >
+              Buat Penugasan
+            </Button>
+          </div>
         </div>
 
         {/* Table */}

@@ -95,6 +95,8 @@ export function KaprodiDashboardView({
         categories={data.skpCategories}
         evaluasi={data.skpEvaluasi}
         isFetching={isFetching}
+        pdfHref={`/api/skp/matriks-pdf${numericYear ? `?tahun=${numericYear}` : ""}`}
+        pdfLabel="Matriks Peran Hasil (PDF)"
       />
 
       {/* Row 1: 4 StatCards */}

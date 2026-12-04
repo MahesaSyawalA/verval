@@ -1,6 +1,6 @@
 "use client";
 
-import { Award, Layers } from "lucide-react";
+import { Award, FileDown, Layers } from "lucide-react";
 import Link from "next/link";
 import { Card, Select } from "@/components/ui";
 import { cn } from "@/lib/utils";
@@ -18,6 +18,8 @@ export interface SkpOverviewSectionProps {
   categories: SkpCategorySummaryItem[];
   evaluasi: SkpEvaluasiSummary;
   isFetching?: boolean;
+  pdfHref?: string;
+  pdfLabel?: string;
 }
 
 const KATEGORI_STYLES: Record<
@@ -38,6 +40,8 @@ export function SkpOverviewSection({
   categories,
   evaluasi,
   isFetching = false,
+  pdfHref,
+  pdfLabel,
 }: SkpOverviewSectionProps) {
   const belumDievaluasi = Math.max(
     0,
@@ -60,11 +64,22 @@ export function SkpOverviewSection({
           </div>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
           {isFetching && (
             <span className="text-[11px] font-medium text-ink-muted">
               Memperbarui...
             </span>
+          )}
+          {pdfHref && pdfLabel && (
+            <a
+              href={pdfHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex h-11 items-center gap-1.5 rounded-2xl border border-border-default bg-card px-3.5 text-[12px] font-semibold text-ink hover:bg-primary-50 hover:text-brand transition-colors"
+            >
+              <FileDown className="h-4 w-4" />
+              <span>{pdfLabel}</span>
+            </a>
           )}
           <Select
             id="dashboard-filter-tahun-skp"
