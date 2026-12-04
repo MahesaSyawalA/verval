@@ -120,7 +120,7 @@ export function DosenTicketDetail({
 
               <dt className="sm:col-span-4 text-ink-muted">Ditugaskan oleh</dt>
               <dd className="sm:col-span-8 font-medium text-ink">
-                : Dr. Iqbal Al-Farisi, M.Kom. (Kaprodi)
+                : Mochamad Iqbal Ardimansyah, S.T., M.Kom. (Kaprodi)
               </dd>
 
               <dt className="sm:col-span-4 text-ink-muted">Tenggat</dt>
@@ -271,11 +271,11 @@ export function DosenTicketDetail({
             >
               <div className="flex items-center gap-2.5">
                 <span className="flex h-8 w-8 items-center justify-center rounded-full bg-secondary font-heading text-body-sm font-bold text-on-secondary">
-                  IA
+                  MI
                 </span>
                 <div>
                   <p className="text-body-sm font-bold text-ink">
-                    Dr. Iqbal Al-Farisi, M.Kom.
+                    Mochamad Iqbal Ardimansyah, S.T., M.Kom.
                   </p>
                   <p className="text-[11px] text-ink-muted">
                     Kaprodi RPL &middot; {formatLongDate(ticket.tanggalDibuat)}

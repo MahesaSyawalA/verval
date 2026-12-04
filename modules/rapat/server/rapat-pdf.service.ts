@@ -10,7 +10,7 @@ export interface KaprodiSignerInfo {
 
 /** Penanda tangan resmi Prodi RPL UPI Cibiru (statis sesuai sampel resmi). */
 export const OFFICIAL_KAPRODI_SIGNER: KaprodiSignerInfo = {
-  namaLengkap: "M. Iqbal Ardimansyah, S.T., M.Kom.",
+  namaLengkap: "Mochamad Iqbal Ardimansyah, S.T., M.Kom.",
   nip: "920190219910328101",
 };
 

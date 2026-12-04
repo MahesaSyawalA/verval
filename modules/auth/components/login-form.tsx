@@ -21,16 +21,16 @@ const DEMO_PASSWORD = "RplCibiru2026!";
 const DEMO_ACCOUNTS: readonly DemoAccountInfo[] = [
   {
     role: "Kaprodi",
-    name: "Dr. Iqbal Al-Farisi, M.Kom.",
+    name: "Mochamad Iqbal Ardimansyah, S.T., M.Kom.",
     email: "iqbal@upi.edu",
-    nip: "198204152008121002",
+    nip: "920190219910328101",
     description: "Dashboard Kinerja, Master Target, Verifikasi Tiket & Arsip",
   },
   {
     role: "Dosen",
-    name: "Indira Nareswari Syawanodya, M.T.",
+    name: "Indira Syawanodya, S.Kom., M.Kom.",
     email: "indira@upi.edu",
-    nip: "199008212018032001",
+    nip: "920190219920423201",
     description: "Dashboard Personal, Unggah Bukti, Presensi & Editor Notulensi",
   },
   {

@@ -26,22 +26,26 @@ export async function runSeed(client: PrismaClient = prisma) {
   await client.master_target.deleteMany();
   await client.users.deleteMany();
 
-  // 1. Seed Users (Kaprodi, Dosen, Admin, Staff Kaprodi, Mahasiswa)
+  // 1. Seed Users (1 Kaprodi + 7 Dosen Prodi RPL resmi, plus Admin, Staff Kaprodi, Mahasiswa, Admin SSO)
   const kaprodi = await client.users.create({
     data: {
-      nip: "198204152008121002",
-      nama_lengkap: "Dr. Iqbal Al-Farisi, M.Kom.",
+      nip: "920190219910328101",
+      nama_lengkap: "Mochamad Iqbal Ardimansyah, S.T., M.Kom.",
+      pangkat_golongan: "Penata - III/c",
+      jabatan: "Ketua Program Studi Rekayasa Perangkat Lunak",
       email: "iqbal@upi.edu",
       role: "Kaprodi",
       password: passwordHash,
     },
   });
 
-  const indira = await client.users.create({
+  const asyifa = await client.users.create({
     data: {
-      nip: "199008212018032001",
-      nama_lengkap: "Indira Nareswari Syawanodya, M.T.",
-      email: "indira@upi.edu",
+      nip: "920190219920228201",
+      nama_lengkap: "Asyifa Imanda Septiana, S.Pd., M.Eng.",
+      pangkat_golongan: "Penata - III/c",
+      jabatan: "Dosen Program Studi Rekayasa Perangkat Lunak",
+      email: "asyifa@upi.edu",
       role: "Dosen",
       password: passwordHash,
     },
@@ -49,9 +53,47 @@ export async function runSeed(client: PrismaClient = prisma) {
 
   const dian = await client.users.create({
     data: {
-      nip: "198803122015042001",
-      nama_lengkap: "Dian Anggraini, M.T.",
+      nip: "920190219930526201",
+      nama_lengkap: "Dian Anggraini, S.ST., M.T.",
+      pangkat_golongan: "Penata - III/c",
+      jabatan: "Lektor",
       email: "dian.anggraini@upi.edu",
+      role: "Dosen",
+      password: passwordHash,
+    },
+  });
+
+  const fahmi = await client.users.create({
+    data: {
+      nip: "199004222024061001",
+      nama_lengkap: "Fahmi Candra Permana, S.Si., M.T.",
+      pangkat_golongan: "Penata Muda Tk. I - III/b",
+      jabatan: "Dosen - Asisten Ahli",
+      email: "fahmi.candra@upi.edu",
+      role: "Dosen",
+      password: passwordHash,
+    },
+  });
+
+  const hendriyana = await client.users.create({
+    data: {
+      nip: "920190219870504101",
+      nama_lengkap: "Hendriyana, S.T., M.Kom.",
+      pangkat_golongan: "Penata - III/c",
+      jabatan: "Dosen Program Studi Rekayasa Perangkat Lunak",
+      email: "hendriyana@upi.edu",
+      role: "Dosen",
+      password: passwordHash,
+    },
+  });
+
+  const indira = await client.users.create({
+    data: {
+      nip: "920190219920423201",
+      nama_lengkap: "Indira Syawanodya, S.Kom., M.Kom.",
+      pangkat_golongan: "Penata - III/c",
+      jabatan: "Asisten Ahli",
+      email: "indira@upi.edu",
       role: "Dosen",
       password: passwordHash,
     },
@@ -59,8 +101,10 @@ export async function runSeed(client: PrismaClient = prisma) {
 
   const raditya = await client.users.create({
     data: {
-      nip: "198907192016031002",
+      nip: "920190219920507101",
       nama_lengkap: "Raditya Muhammad, S.T., M.T.",
+      pangkat_golongan: "Penata - III/c",
+      jabatan: "Dosen Lektor",
       email: "raditya@upi.edu",
       role: "Dosen",
       password: passwordHash,
@@ -69,49 +113,11 @@ export async function runSeed(client: PrismaClient = prisma) {
 
   const yulia = await client.users.create({
     data: {
-      nip: "198711042014042001",
+      nip: "920230219960729201",
       nama_lengkap: "Yulia Retnowati, S.Pd., M.T.",
+      pangkat_golongan: "Penata Muda - III/b",
+      jabatan: "Dosen Program Studi Rekayasa Perangkat Lunak",
       email: "yulia.retnowati@upi.edu",
-      role: "Dosen",
-      password: passwordHash,
-    },
-  });
-
-  const budi = await client.users.create({
-    data: {
-      nip: "199102142019031003",
-      nama_lengkap: "Budi Santoso, M.Kom.",
-      email: "budi.santoso@upi.edu",
-      role: "Dosen",
-      password: passwordHash,
-    },
-  });
-
-  const dewi = await client.users.create({
-    data: {
-      nip: "199205282020122004",
-      nama_lengkap: "Dewi Lestari, M.T.",
-      email: "dewi.lestari@upi.edu",
-      role: "Dosen",
-      password: passwordHash,
-    },
-  });
-
-  const asyifa = await client.users.create({
-    data: {
-      nip: "199309152021032002",
-      nama_lengkap: "Asyifa Imanda Septiani, M.Kom.",
-      email: "asyifa@upi.edu",
-      role: "Dosen",
-      password: passwordHash,
-    },
-  });
-
-  const siti = await client.users.create({
-    data: {
-      nip: "199401222022032001",
-      nama_lengkap: "Siti Rahma, M.T.",
-      email: "siti.rahma@upi.edu",
       role: "Dosen",
       password: passwordHash,
     },
@@ -439,21 +445,20 @@ export async function runSeed(client: PrismaClient = prisma) {
   // 4. Seed Rapat, Peserta Rapat, Notulensi, Dokumentasi (Modul 2)
   const allLecturers = [
     kaprodi,
-    indira,
+    asyifa,
     dian,
+    fahmi,
+    hendriyana,
+    indira,
     raditya,
     yulia,
-    budi,
-    dewi,
-    asyifa,
-    siti,
   ];
 
   // Rapat 1: Selesai & UANG Lengkap
   const rapatKurikulum = await client.rapat.create({
     data: {
       judul_rapat: "Rapat Koordinasi Kurikulum",
-      notulis_id: siti.id,
+      notulis_id: yulia.id,
       tanggal: new Date("2026-10-21"),
       waktu_mulai: timeOfDay(9, 0),
       waktu_selesai: timeOfDay(9, 45),
@@ -486,7 +491,7 @@ export async function runSeed(client: PrismaClient = prisma) {
             "Tim pengembang kurikulum melakukan verifikasi dokumen RPS per mata kuliah.",
           file_lampiran: "lampiran/materi-kurikulum-rpl-2026.pdf",
           status_notulensi: "Final",
-          dibuat_oleh: siti.id,
+          dibuat_oleh: yulia.id,
         },
       },
       dokumentasi: {
@@ -524,10 +529,10 @@ export async function runSeed(client: PrismaClient = prisma) {
       peserta_rapat: {
         create: allLecturers.map((u, idx) => ({
           dosen_id: u.id,
-          status_kehadiran: idx < 8 ? "Hadir" : "Belum_Hadir",
+          status_kehadiran: idx < 7 ? "Hadir" : "Belum_Hadir",
           waktu_presensi:
-            idx < 8 ? new Date("2026-10-21T13:04:00Z") : null,
-          metode_presensi: idx < 8 ? "Kode" : null,
+            idx < 7 ? new Date("2026-10-21T13:04:00Z") : null,
+          metode_presensi: idx < 7 ? "Kode" : null,
         })),
       },
       notulensi: {
@@ -577,7 +582,7 @@ export async function runSeed(client: PrismaClient = prisma) {
   await client.rapat.create({
     data: {
       judul_rapat: "Rapat Penjaminan Mutu",
-      notulis_id: budi.id,
+      notulis_id: hendriyana.id,
       tanggal: new Date("2026-10-14"),
       waktu_mulai: timeOfDay(10, 0),
       waktu_selesai: timeOfDay(11, 30),
@@ -604,7 +609,7 @@ export async function runSeed(client: PrismaClient = prisma) {
           keputusan: "Seluruh koordinator menyerahkan berkas AMI paling lambat 25 Oktober 2026.",
           tindak_lanjut: "Gugus kendali mutu prodi melakukan review berkas mingguan.",
           status_notulensi: "Final",
-          dibuat_oleh: budi.id,
+          dibuat_oleh: hendriyana.id,
         },
       },
     },
@@ -659,7 +664,7 @@ export async function runSeed(client: PrismaClient = prisma) {
   });
 
   return {
-    usersCount: allLecturers.length + 3,
+    usersCount: allLecturers.length + 4,
     targetsCount: 5,
     ticketsCount: 7,
     meetingsCount: 4,

@@ -49,6 +49,8 @@ export interface EvaluasiSkpDosenData {
     id: string;
     namaLengkap: string;
     nip: string;
+    pangkatGolongan?: string | null;
+    jabatan?: string | null;
     role: string;
   };
   tickets: EvaluasiSkpTicketRow[];
@@ -101,6 +103,8 @@ export async function fetchEvaluasiSkpDosenData(
       id: true,
       nama_lengkap: true,
       nip: true,
+      pangkat_golongan: true,
+      jabatan: true,
       role: true,
     },
   });
@@ -136,6 +140,8 @@ export async function fetchEvaluasiSkpDosenData(
       id: dosen.id,
       namaLengkap: dosen.nama_lengkap,
       nip: dosen.nip,
+      pangkatGolongan: dosen.pangkat_golongan ?? null,
+      jabatan: dosen.jabatan ?? null,
       role: dosen.role,
     },
     tickets: tickets.map((tk) => {

@@ -155,7 +155,7 @@ export function KaprodiTicketDetail({
 
               <dt className="sm:col-span-4 text-ink-muted">Dibuat oleh</dt>
               <dd className="sm:col-span-8 font-medium text-ink">
-                : Dr. Iqbal Al-Farisi, M.Kom. (Kaprodi)
+                : Mochamad Iqbal Ardimansyah, S.T., M.Kom. (Kaprodi)
               </dd>
 
               <dt className="sm:col-span-4 text-ink-muted">Tenggat</dt>

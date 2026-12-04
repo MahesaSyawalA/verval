@@ -28,6 +28,7 @@ const BORDER_COLOR = rgb(0.2, 0.2, 0.2);
 export const OFFICIAL_SKP_SIGNER = {
   namaLengkap: "Mochamad Iqbal Ardimansyah, S.T., M.Kom.",
   nip: "920190219910328101",
+  pangkatGolongan: "Penata - III/c",
   jabatan: "Ketua Program Studi Rekayasa Perangkat Lunak",
   unitKerja: "Kampus UPI di Cibiru",
 } as const;
@@ -567,17 +568,24 @@ export async function generateEvaluasiSkpPdf(
 
   const identityPairs: Array<[string, string]> = [
     [
-      `Nama      : ${data.dosen.namaLengkap}`,
-      `Nama      : ${OFFICIAL_SKP_SIGNER.namaLengkap}`,
-    ],
-    [`NIP       : ${data.dosen.nip}`, `NIP       : ${OFFICIAL_SKP_SIGNER.nip}`],
-    [
-      `Jabatan   : ${data.dosen.role}`,
-      `Jabatan   : ${OFFICIAL_SKP_SIGNER.jabatan}`,
+      `Nama               : ${data.dosen.namaLengkap}`,
+      `Nama               : ${OFFICIAL_SKP_SIGNER.namaLengkap}`,
     ],
     [
-      `Unit Kerja: ${OFFICIAL_SKP_SIGNER.unitKerja}`,
-      `Unit Kerja: ${OFFICIAL_SKP_SIGNER.unitKerja}`,
+      `NIP                : ${data.dosen.nip}`,
+      `NIP                : ${OFFICIAL_SKP_SIGNER.nip}`,
+    ],
+    [
+      `Pangkat/Gol. Ruang : ${data.dosen.pangkatGolongan || "-"}`,
+      `Pangkat/Gol. Ruang : ${OFFICIAL_SKP_SIGNER.pangkatGolongan}`,
+    ],
+    [
+      `Jabatan            : ${data.dosen.jabatan || data.dosen.role}`,
+      `Jabatan            : ${OFFICIAL_SKP_SIGNER.jabatan}`,
+    ],
+    [
+      `Unit Kerja         : ${OFFICIAL_SKP_SIGNER.unitKerja}`,
+      `Unit Kerja         : ${OFFICIAL_SKP_SIGNER.unitKerja}`,
     ],
   ];
 
@@ -1152,17 +1160,24 @@ export async function generateRencanaSkpPdf(
 
   const identityPairs: Array<[string, string]> = [
     [
-      `Nama      : ${data.dosen.namaLengkap}`,
-      `Nama      : ${OFFICIAL_SKP_SIGNER.namaLengkap}`,
-    ],
-    [`NIP       : ${data.dosen.nip}`, `NIP       : ${OFFICIAL_SKP_SIGNER.nip}`],
-    [
-      `Jabatan   : ${data.dosen.role}`,
-      `Jabatan   : ${OFFICIAL_SKP_SIGNER.jabatan}`,
+      `Nama               : ${data.dosen.namaLengkap}`,
+      `Nama               : ${OFFICIAL_SKP_SIGNER.namaLengkap}`,
     ],
     [
-      `Unit Kerja: ${OFFICIAL_SKP_SIGNER.unitKerja}`,
-      `Unit Kerja: ${OFFICIAL_SKP_SIGNER.unitKerja}`,
+      `NIP                : ${data.dosen.nip}`,
+      `NIP                : ${OFFICIAL_SKP_SIGNER.nip}`,
+    ],
+    [
+      `Pangkat/Gol. Ruang : ${data.dosen.pangkatGolongan || "-"}`,
+      `Pangkat/Gol. Ruang : ${OFFICIAL_SKP_SIGNER.pangkatGolongan}`,
+    ],
+    [
+      `Jabatan            : ${data.dosen.jabatan || data.dosen.role}`,
+      `Jabatan            : ${OFFICIAL_SKP_SIGNER.jabatan}`,
+    ],
+    [
+      `Unit Kerja         : ${OFFICIAL_SKP_SIGNER.unitKerja}`,
+      `Unit Kerja         : ${OFFICIAL_SKP_SIGNER.unitKerja}`,
     ],
   ];
 

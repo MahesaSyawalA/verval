@@ -96,12 +96,14 @@ enum StatusNotulensi {
 }
 
 model users {
-  id           String @id @default(uuid()) @db.Char(36)
-  nip          String @unique @db.VarChar(50)
-  nama_lengkap String @db.VarChar(150)
-  email        String @unique @db.VarChar(150)
-  role         Role
-  password     String @db.VarChar(255)
+  id               String  @id @default(uuid()) @db.Char(36)
+  nip              String  @unique @db.VarChar(50)
+  nama_lengkap     String  @db.VarChar(150)
+  pangkat_golongan String? @db.VarChar(100)
+  jabatan          String? @db.VarChar(150)
+  email            String  @unique @db.VarChar(150)
+  role             Role
+  password         String  @db.VarChar(255)
 
   tiket_penugasan tiket_penugasan[]
   riwayat_tiket   riwayat_tiket[]
