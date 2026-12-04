@@ -18,6 +18,7 @@ describe("SKP PDF Generators (Matriks Peran Hasil & Evaluasi Kinerja SKP)", () =
             "Persentase mahasiswa Diploma dan Sarjana berprestasi di luar Program Studi",
           deskripsiIndikator:
             "30% dari total 405 mahasiswa aktif meraih prestasi tingkat regional, nasional, atau internasional.",
+          targetNarasi: "30% dari total mahasiswa aktif.",
           kuantitasTotal: 121,
           satuan: "Mahasiswa",
           tahun: 2026,

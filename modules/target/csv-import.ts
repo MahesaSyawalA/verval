@@ -14,12 +14,12 @@ export interface ParsedCsvRow {
 }
 
 export const MASTER_TARGET_CSV_TEMPLATE = [
-  "kode_target,kategori,jenis_hasil,nama_target,kuantitas_total,satuan,tahun,deskripsi_indikator,isian_bukti",
-  'IKU-01,IKU,Utama,"Mahasiswa berprestasi di luar Program Studi",121,Mahasiswa,2026,"30% dari total 405 mahasiswa aktif meraih prestasi tingkat regional/nasional/internasional","Sertifikat Prestasi|Tautan Bukti"',
-  'IKU-02,IKU,Utama,"Mahasiswa Diploma dan Sarjana yang berwirausaha",161,Mahasiswa,2026,"40% dari total 405 mahasiswa aktif menjalankan usaha aktif","Bukti Legalitas / Penjualan"',
-  'IKK-01,IKK,Utama,"Jumlah donasi alumni & mitra",10000000,Rupiah,2026,"Minimal Rp10.000.000 dalam bentuk in cash dan/atau in kind per tahun anggaran","Berita Acara / Bukti Terima"',
-  'IKF-01,IKF,Utama,"Pemanfaatan SPOT UPI sebagai sarana blended learning",13,Mata Kuliah,2026,"100% mata kuliah diselenggarakan secara blended learning melalui SPOT UPI","Tautan SPOT / BAP Perkuliahan"',
-  'IKP-01,IKP,Tambahan,"Pengelola / editorial board jurnal prodi SEICT & TEKMULOGI",2,Issue,2026,"Jurnal terbit tepat waktu 2 issue dalam 1 tahun (Juni & Desember)","Tautan Jurnal Terbit"',
+  "kode_target,kategori,jenis_hasil,nama_target,target_narasi,kuantitas_total,satuan,tahun,deskripsi_indikator,isian_bukti",
+  'IKU-01,IKU,Utama,"Persentase mahasiswa Diploma dan Sarjana berprestasi di luar Program Studi","30% dari total mahasiswa aktif (405 mahasiswa)",121,Mahasiswa,2026,"Persentase mahasiswa aktif Diploma dan Sarjana yang meraih prestasi di tingkat regional, nasional, atau internasional di luar Program Studi dalam satu tahun akademik.","Sertifikat Prestasi|Tautan Bukti"',
+  'IKU-02,IKU,Utama,"Persentase mahasiswa Diploma dan Sarjana yang berwirausaha","40% dari total mahasiswa aktif (405 mahasiswa)",161,Mahasiswa,2026,"Persentase mahasiswa aktif Diploma dan Sarjana yang menjalankan kegiatan wirausaha aktif dalam satu tahun akademik.","Bukti Legalitas / Penjualan"',
+  'IKK-01,IKK,Utama,"Jumlah donasi alumni & mitra","Minimal Rp10.000.000 dalam bentuk in cash dan/atau in kind",10000000,Rupiah,2026,"Jumlah dana dan/atau kontribusi dari alumni dan mitra dalam satu tahun anggaran.","Berita Acara / Bukti Terima"',
+  'IKF-01,IKF,Utama,"Pemanfaatan SPOT UPI sebagai sarana blended learning","100% mata kuliah menggunakan SPOT UPI",13,Mata Kuliah,2026,"Mata kuliah diselenggarakan secara blended learning melalui SPOT UPI dengan 16 pertemuan.","Tautan SPOT / BAP Perkuliahan"',
+  'IKP-01,IKP,Tambahan,"Pengelola / editorial board jurnal prodi SEICT & TEKMULOGI","Terbit tepat waktu 2 issue dalam 1 tahun",2,Issue,2026,"Pengelolaan jurnal ilmiah SEICT dan TEKMULOGI terbit tepat waktu periode Juni dan Desember.","Tautan Jurnal Terbit"',
 ].join("\n");
 
 function splitCsvLine(line: string, delimiter: string): string[] {
@@ -113,6 +113,7 @@ export function parseMasterTargetCsv(csvText: string): ParsedCsvRow[] {
   const idxKategori = colIndex(["kategori", "kategori_target"]);
   const idxJenis = colIndex(["jenis_hasil", "jenis", "bagian"]);
   const idxNama = colIndex(["nama_target", "nama", "indikator"]);
+  const idxTargetNarasi = colIndex(["target_narasi", "target_persen", "target_keterangan"]);
   const idxKuantitas = colIndex(["kuantitas_total", "kuantitas", "target"]);
   const idxSatuan = colIndex(["satuan"]);
   const idxTahun = colIndex(["tahun", "periode"]);
@@ -135,6 +136,7 @@ export function parseMasterTargetCsv(csvText: string): ParsedCsvRow[] {
       jenisHasil: normalizeJenisHasil(get(idxJenis)),
       namaTarget: get(idxNama),
       deskripsiIndikator: get(idxDeskripsi) || undefined,
+      targetNarasi: get(idxTargetNarasi) || undefined,
       kuantitasTotal: rawKuantitas ? Number(rawKuantitas) : NaN,
       satuan: get(idxSatuan) || "Kegiatan",
       tahun: Number(rawTahun),

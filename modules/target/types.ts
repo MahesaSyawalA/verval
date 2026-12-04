@@ -60,6 +60,7 @@ export interface MasterTargetItem {
   jenisHasil: JenisHasilSkpType;
   namaTarget: string;
   deskripsiIndikator: string | null;
+  targetNarasi?: string | null;
   kuantitasTotal: number;
   kuantitasDitugaskan: number;
   satuan: string;

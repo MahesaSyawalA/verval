@@ -44,6 +44,7 @@ function createInMemoryDeps(initial: MasterTargetItem[] = []): TargetRepositoryD
         jenis_hasil: found.jenisHasil,
         nama_target: found.namaTarget,
         deskripsi_indikator: found.deskripsiIndikator,
+        target_narasi: found.targetNarasi ?? null,
         kuantitas_total: found.kuantitasTotal,
         satuan: found.satuan,
         tahun: found.tahun,

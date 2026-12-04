@@ -10,6 +10,7 @@ export interface MatriksPeranHasilRow {
   jenisHasil: JenisHasilSkpType;
   namaTarget: string;
   deskripsiIndikator: string | null;
+  targetNarasi?: string | null;
   kuantitasTotal: number;
   satuan: string;
   tahun: number;
@@ -77,6 +78,7 @@ export async function fetchMatriksPeranHasilData(
     jenisHasil: t.jenis_hasil,
     namaTarget: t.nama_target,
     deskripsiIndikator: t.deskripsi_indikator ?? null,
+    targetNarasi: t.target_narasi ?? null,
     kuantitasTotal: t.kuantitas_total,
     satuan: t.satuan,
     tahun: t.tahun,

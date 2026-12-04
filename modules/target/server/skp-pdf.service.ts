@@ -17,13 +17,13 @@ import type {
 const A4_LANDSCAPE_W = 841.89;
 const A4_LANDSCAPE_H = 595.28;
 const MARGIN_X = 42;
-const MARGIN_TOP = 42;
+const MARGIN_TOP = 40;
 const MARGIN_BOTTOM = 44;
 const CONTENT_W = A4_LANDSCAPE_W - MARGIN_X * 2;
 const BLACK = rgb(0, 0, 0);
-const HEADER_BG = rgb(0.94, 0.96, 0.99);
+const HEADER_BG = rgb(0.95, 0.97, 0.99);
 const SECTION_BG = rgb(0.89, 0.93, 0.98);
-const BORDER_COLOR = rgb(0.25, 0.25, 0.25);
+const BORDER_COLOR = rgb(0.2, 0.2, 0.2);
 
 export const OFFICIAL_SKP_SIGNER = {
   namaLengkap: "Mochamad Iqbal Ardimansyah, S.T., M.Kom.",
@@ -32,6 +32,16 @@ export const OFFICIAL_SKP_SIGNER = {
   unitKerja: "Kampus UPI di Cibiru",
 } as const;
 
+interface StyledLine {
+  text: string;
+  bold?: boolean;
+  indentX?: number;
+  isSpacer?: boolean;
+}
+
+/**
+ * Membersihkan karakter non-WinAnsi sambil mempertahankan newline (\n / \r).
+ */
 function toWinAnsiSafe(text: string): string {
   return (text ?? "")
     .replace(/\u2013|\u2014/g, "-")
@@ -41,36 +51,110 @@ function toWinAnsiSafe(text: string): string {
     .replace(/\u2264/g, "<=")
     .replace(/\u2265/g, ">=")
     .replace(/\u00B1/g, "+/-")
-    .replace(/[^\x20-\x7E\xA0-\xFF]/g, "");
+    .replace(/[^\x0A\x0D\x20-\x7E\xA0-\xFF]/g, "");
 }
 
-function wrapLines(
-  text: string,
+function wrapSingleParagraph(
+  paragraph: string,
   font: PDFFont,
   size: number,
   maxWidth: number,
 ): string[] {
+  const words = paragraph.split(/\s+/).filter(Boolean);
+  if (words.length === 0) return [];
+  const result: string[] = [];
+  let current = "";
+
+  for (const word of words) {
+    const candidate = current ? `${current} ${word}` : word;
+    if (font.widthOfTextAtSize(candidate, size) <= maxWidth) {
+      current = candidate;
+    } else {
+      if (current) result.push(current);
+      current = word;
+    }
+  }
+  if (current) result.push(current);
+  return result;
+}
+
+function wrapPlainLines(
+  text: string,
+  font: PDFFont,
+  size: number,
+  maxWidth: number,
+): StyledLine[] {
   const safe = toWinAnsiSafe(text);
   const paragraphs = safe.split(/\r?\n/);
-  const result: string[] = [];
+  const result: StyledLine[] = [];
 
   for (const para of paragraphs) {
-    const words = para.split(/\s+/).filter(Boolean);
-    if (words.length === 0) continue;
-    let current = "";
-    for (const word of words) {
-      const candidate = current ? `${current} ${word}` : word;
-      if (font.widthOfTextAtSize(candidate, size) <= maxWidth) {
-        current = candidate;
-      } else {
-        if (current) result.push(current);
-        current = word;
-      }
+    if (!para.trim()) {
+      result.push({ text: "", isSpacer: true });
+      continue;
     }
-    if (current) result.push(current);
+    const wrapped = wrapSingleParagraph(para, font, size, maxWidth);
+    for (const line of wrapped) {
+      result.push({ text: line });
+    }
   }
 
-  return result.length > 0 ? result : ["-"];
+  return result.length > 0 ? result : [{ text: "-" }];
+}
+
+function wrapNumberedList(
+  items: string[],
+  font: PDFFont,
+  size: number,
+  maxWidth: number,
+): StyledLine[] {
+  if (items.length === 0) return [{ text: "Belum dibagi ke dosen" }];
+  const lines: StyledLine[] = [];
+  const hangingIndent = 14;
+
+  items.forEach((item, idx) => {
+    const prefix = `${idx + 1}. `;
+    const safeItem = toWinAnsiSafe(item).replace(/\r?\n/g, " ");
+    const firstLineMaxW = maxWidth - font.widthOfTextAtSize(prefix, size);
+    const words = safeItem.split(/\s+/).filter(Boolean);
+
+    let firstLine = "";
+    let restStartIdx = words.length;
+    for (let i = 0; i < words.length; i += 1) {
+      const candidate = firstLine ? `${firstLine} ${words[i]}` : words[i];
+      if (font.widthOfTextAtSize(candidate, size) <= firstLineMaxW || !firstLine) {
+        firstLine = candidate;
+      } else {
+        restStartIdx = i;
+        break;
+      }
+    }
+
+    lines.push({ text: `${prefix}${firstLine}`, indentX: 0 });
+
+    if (restStartIdx < words.length) {
+      const restText = words.slice(restStartIdx).join(" ");
+      const wrappedRest = wrapSingleParagraph(
+        restText,
+        font,
+        size,
+        maxWidth - hangingIndent,
+      );
+      for (const r of wrappedRest) {
+        lines.push({ text: r, indentX: hangingIndent });
+      }
+    }
+  });
+
+  return lines;
+}
+
+function formatQuantityDisplay(qty: number, satuan: string): string {
+  const formatted = qty.toLocaleString("id-ID");
+  if (/^rupiah$/i.test(satuan.trim())) {
+    return `Rp${formatted}`;
+  }
+  return `${formatted} ${satuan}`;
 }
 
 function formatLongIndoDate(date: Date): string {
@@ -97,16 +181,31 @@ async function embedUpiLogo(pdfDoc: PDFDocument): Promise<PDFImage | null> {
   }
 }
 
-function drawTableRow(
+function computeCellHeight(
+  lines: StyledLine[],
+  lineHeight: number,
+  spacerHeight: number,
+): number {
+  let h = 0;
+  for (const l of lines) {
+    h += l.isSpacer ? spacerHeight : lineHeight;
+  }
+  return h;
+}
+
+function drawStyledTableRow(
   page: PDFPage,
   topY: number,
   rowHeight: number,
   colWidths: number[],
-  cells: Array<{ lines: string[]; font: PDFFont; align?: "left" | "center" }>,
+  cells: Array<{ lines: StyledLine[]; align?: "left" | "center" }>,
+  fonts: { regular: PDFFont; bold: PDFFont },
   fontSize: number,
   lineHeight: number,
+  spacerHeight = 6,
+  paddingTop = 10,
   fillBg?: ReturnType<typeof rgb>,
-) {
+): number {
   const bottomY = topY - rowHeight;
   let x = MARGIN_X;
 
@@ -119,23 +218,29 @@ function drawTableRow(
       height: rowHeight,
       color: fillBg,
       borderColor: BORDER_COLOR,
-      borderWidth: 0.7,
+      borderWidth: 0.75,
     });
 
     const cell = cells[i];
     if (cell) {
-      let textY = topY - 12;
+      let textY = topY - paddingTop - fontSize * 0.75;
       for (const line of cell.lines) {
-        const textW = cell.font.widthOfTextAtSize(line, fontSize);
+        if (line.isSpacer) {
+          textY -= spacerHeight;
+          continue;
+        }
+        const activeFont = line.bold ? fonts.bold : fonts.regular;
+        const textW = activeFont.widthOfTextAtSize(line.text, fontSize);
         const drawX =
           cell.align === "center"
             ? x + Math.max(4, (w - textW) / 2)
-            : x + 6;
-        page.drawText(line, {
+            : x + 8 + (line.indentX ?? 0);
+
+        page.drawText(line.text, {
           x: drawX,
           y: textY,
           size: fontSize,
-          font: cell.font,
+          font: activeFont,
           color: BLACK,
         });
         textY -= lineHeight;
@@ -149,7 +254,7 @@ function drawTableRow(
 }
 
 /* ========================================================================== */
-/* 1. Generator PDF Matriks Peran Hasil (A4 Landscape)                        */
+/* 1. Generator PDF Matriks Peran Hasil (A4 Landscape — sesuai sampel 2026)   */
 /* ========================================================================== */
 
 export async function generateMatriksPeranHasilPdf(
@@ -159,6 +264,7 @@ export async function generateMatriksPeranHasilPdf(
   const pdfDoc = await PDFDocument.create();
   const regular = await pdfDoc.embedFont(StandardFonts.TimesRoman);
   const bold = await pdfDoc.embedFont(StandardFonts.TimesRomanBold);
+  const fonts = { regular, bold };
   const logo = await embedUpiLogo(pdfDoc);
 
   let page = pdfDoc.addPage([A4_LANDSCAPE_W, A4_LANDSCAPE_H]);
@@ -173,7 +279,7 @@ export async function generateMatriksPeranHasilPdf(
       width: logoSize,
       height: logoSize,
     });
-    y -= logoSize + 14;
+    y -= logoSize + 16;
   }
 
   const headerLines = [
@@ -183,100 +289,141 @@ export async function generateMatriksPeranHasilPdf(
     "Dosen Program Studi Rekayasa Perangkat Lunak",
   ];
   for (const line of headerLines) {
-    const w = bold.widthOfTextAtSize(line, 12);
+    const w = bold.widthOfTextAtSize(line, 11.5);
     page.drawText(line, {
       x: (A4_LANDSCAPE_W - w) / 2,
       y,
-      size: 12,
+      size: 11.5,
       font: bold,
       color: BLACK,
     });
-    y -= 16;
+    y -= 15.5;
   }
   y -= 8;
 
-  const colWidths = [185, 365, CONTENT_W - 185 - 365];
+  const colWidths = [180, 360, CONTENT_W - 180 - 360];
   const fontSize = 9.5;
-  const lineH = 12.5;
+  const lineH = 13;
+  const spacerH = 7;
+  const padY = 9;
 
   const drawHeader = (targetPage: PDFPage, startY: number): number =>
-    drawTableRow(
+    drawStyledTableRow(
       targetPage,
       startY,
-      24,
+      26,
       colWidths,
       [
-        { lines: ["Indikator Kinerja (SKP)"], font: bold },
+        { lines: [{ text: "Indikator Kinerja Utama", bold: true }] },
         {
           lines: [
-            "Keterangan Indikator Target Program Studi & Ukuran Keberhasilan",
+            {
+              text: "Keterangan Indikator Target Program Studi dan Ukuran Keberhasilan Individu",
+              bold: true,
+            },
           ],
-          font: bold,
         },
-        { lines: ["Penanggung Jawab"], font: bold },
+        { lines: [{ text: "Penanggung Jawab", bold: true }] },
       ],
+      fonts,
       9.5,
-      12,
+      12.5,
+      5,
+      8,
       HEADER_BG,
     );
 
   y = drawHeader(page, y);
 
   if (rows.length === 0) {
-    y = drawTableRow(
+    y = drawStyledTableRow(
       page,
       y,
-      26,
+      28,
       [CONTENT_W],
       [
         {
-          lines: [`Belum ada data Master Target untuk tahun ${tahun}.`],
-          font: regular,
+          lines: [
+            { text: `Belum ada data Master Target untuk tahun ${tahun}.` },
+          ],
           align: "center",
         },
       ],
+      fonts,
       9.5,
-      12,
+      12.5,
     );
   } else {
     for (const row of rows) {
-      const col1Lines = wrapLines(
-        `[${row.kategori}] ${row.kodeTarget}\n${row.namaTarget}`,
-        bold,
-        fontSize,
-        colWidths[0] - 12,
-      );
-
-      const ketParts = [
-        row.deskripsiIndikator
-          ? `Ukuran Keberhasilan:\n${row.deskripsiIndikator}`
-          : `Jenis Hasil: ${row.jenisHasil}`,
-        `Target Kuantitatif Prodi: ${row.kuantitasTotal.toLocaleString("id-ID")} ${row.satuan}`,
+      // Kolom 1: Kategori + Kode (bold) di baris 1, lalu Nama Target (regular) di bawahnya
+      const col1Lines: StyledLine[] = [
+        { text: `[${row.kategori}] ${toWinAnsiSafe(row.kodeTarget)}`, bold: true },
+        ...wrapSingleParagraph(
+          toWinAnsiSafe(row.namaTarget),
+          regular,
+          fontSize,
+          colWidths[0] - 16,
+        ).map((text) => ({ text })),
       ];
-      const col2Lines = wrapLines(
-        ketParts.join("\n"),
+
+      // Kolom 2: Terstruktur per seksi sesuai sampel (Bold heading + regular body + spasi antar seksi)
+      const col2Lines: StyledLine[] = [];
+      col2Lines.push({
+        text: "Ukuran Keberhasilan / Indikator Kinerja Individu:",
+        bold: true,
+      });
+      if (row.deskripsiIndikator && row.deskripsiIndikator.trim()) {
+        col2Lines.push(
+          ...wrapPlainLines(
+            row.deskripsiIndikator,
+            regular,
+            fontSize,
+            colWidths[1] - 16,
+          ),
+        );
+      } else {
+        col2Lines.push({
+          text: `${toWinAnsiSafe(row.namaTarget)} (${row.jenisHasil}).`,
+        });
+      }
+
+      if (row.targetNarasi && row.targetNarasi.trim()) {
+        col2Lines.push({ text: "", isSpacer: true });
+        col2Lines.push({ text: "Target:", bold: true });
+        col2Lines.push(
+          ...wrapPlainLines(
+            row.targetNarasi,
+            regular,
+            fontSize,
+            colWidths[1] - 16,
+          ),
+        );
+      }
+
+      col2Lines.push({ text: "", isSpacer: true });
+      col2Lines.push({ text: "Target Kuantitatif:", bold: true });
+      col2Lines.push({
+        text: `${formatQuantityDisplay(row.kuantitasTotal, row.satuan)} (${row.jenisHasil})`,
+      });
+
+      // Kolom 3: Daftar bernomor Penanggung Jawab (tiap dosen baris baru + hanging indent)
+      const pjItems = row.penanggungJawab.map(
+        (pj) =>
+          `${pj.dosenNama} (${formatQuantityDisplay(pj.kuantitasDitugaskan, row.satuan)})`,
+      );
+      const col3Lines = wrapNumberedList(
+        pjItems,
         regular,
         fontSize,
-        colWidths[1] - 12,
+        colWidths[2] - 16,
       );
 
-      const pjText =
-        row.penanggungJawab.length > 0
-          ? row.penanggungJawab
-              .map(
-                (pj, idx) =>
-                  `${idx + 1}. ${pj.dosenNama} (${pj.kuantitasDitugaskan.toLocaleString("id-ID")} ${row.satuan})`,
-              )
-              .join("\n")
-          : "Belum dibagi ke dosen";
-      const col3Lines = wrapLines(pjText, regular, fontSize, colWidths[2] - 12);
-
-      const maxLines = Math.max(
-        col1Lines.length,
-        col2Lines.length,
-        col3Lines.length,
+      const maxContentH = Math.max(
+        computeCellHeight(col1Lines, lineH, spacerH),
+        computeCellHeight(col2Lines, lineH, spacerH),
+        computeCellHeight(col3Lines, lineH, spacerH),
       );
-      const rowH = Math.max(28, maxLines * lineH + 14);
+      const rowH = Math.max(36, maxContentH + padY * 2);
 
       if (y - rowH < MARGIN_BOTTOM) {
         page = pdfDoc.addPage([A4_LANDSCAPE_W, A4_LANDSCAPE_H]);
@@ -284,18 +431,17 @@ export async function generateMatriksPeranHasilPdf(
         y = drawHeader(page, y);
       }
 
-      y = drawTableRow(
+      y = drawStyledTableRow(
         page,
         y,
         rowH,
         colWidths,
-        [
-          { lines: col1Lines, font: bold },
-          { lines: col2Lines, font: regular },
-          { lines: col3Lines, font: regular },
-        ],
+        [{ lines: col1Lines }, { lines: col2Lines }, { lines: col3Lines }],
+        fonts,
         fontSize,
         lineH,
+        spacerH,
+        padY,
       );
     }
   }
@@ -369,6 +515,7 @@ export async function generateEvaluasiSkpPdf(
   const pdfDoc = await PDFDocument.create();
   const regular = await pdfDoc.embedFont(StandardFonts.TimesRoman);
   const bold = await pdfDoc.embedFont(StandardFonts.TimesRomanBold);
+  const fonts = { regular, bold };
 
   let page = pdfDoc.addPage([A4_LANDSCAPE_W, A4_LANDSCAPE_H]);
   let y = A4_LANDSCAPE_H - MARGIN_TOP;
@@ -395,17 +542,26 @@ export async function generateEvaluasiSkpPdf(
 
   // Identitas 2 Kolom (Pegawai yang Dinilai vs Pejabat Penilai Kinerja)
   const halfW = CONTENT_W / 2;
-  y = drawTableRow(
+  y = drawStyledTableRow(
     page,
     y,
     20,
     [halfW, halfW],
     [
-      { lines: ["PEGAWAI YANG DINILAI"], font: bold, align: "center" },
-      { lines: ["PEJABAT PENILAI KINERJA"], font: bold, align: "center" },
+      {
+        lines: [{ text: "PEGAWAI YANG DINILAI", bold: true }],
+        align: "center",
+      },
+      {
+        lines: [{ text: "PEJABAT PENILAI KINERJA", bold: true }],
+        align: "center",
+      },
     ],
+    fonts,
     9,
     11,
+    5,
+    6,
     SECTION_BG,
   );
 
@@ -426,42 +582,67 @@ export async function generateEvaluasiSkpPdf(
   ];
 
   for (const [leftText, rightText] of identityPairs) {
-    y = drawTableRow(
+    y = drawStyledTableRow(
       page,
       y,
       18,
       [halfW, halfW],
       [
-        { lines: [toWinAnsiSafe(leftText)], font: regular },
-        { lines: [toWinAnsiSafe(rightText)], font: regular },
+        { lines: [{ text: toWinAnsiSafe(leftText) }] },
+        { lines: [{ text: toWinAnsiSafe(rightText) }] },
       ],
+      fonts,
       9,
       11,
+      5,
+      5,
     );
   }
 
   y -= 10;
 
-  const colWidths = [28, 235, 185, 185, 95, CONTENT_W - 28 - 235 - 185 - 185 - 95];
+  const colWidths = [
+    28,
+    235,
+    185,
+    185,
+    95,
+    CONTENT_W - 28 - 235 - 185 - 185 - 95,
+  ];
   const fontSize = 8.8;
-  const lineH = 11.5;
+  const lineH = 12;
+  const spacerH = 5;
+  const padY = 7;
 
   const drawEvalHeader = (targetPage: PDFPage, startY: number): number =>
-    drawTableRow(
+    drawStyledTableRow(
       targetPage,
       startY,
-      26,
+      28,
       colWidths,
       [
-        { lines: ["NO"], font: bold, align: "center" },
-        { lines: ["HASIL KERJA & TARGET"], font: bold },
-        { lines: ["REALISASI BERDASARKAN", "BUKTI DUKUNG"], font: bold },
-        { lines: ["UMPAN BALIK BERKELANJUTAN", "KAPRODI"], font: bold },
-        { lines: ["HASIL KERJA"], font: bold, align: "center" },
-        { lines: ["ANGKA"], font: bold, align: "center" },
+        { lines: [{ text: "NO", bold: true }], align: "center" },
+        { lines: [{ text: "HASIL KERJA & TARGET", bold: true }] },
+        {
+          lines: [
+            { text: "REALISASI BERDASARKAN", bold: true },
+            { text: "BUKTI DUKUNG", bold: true },
+          ],
+        },
+        {
+          lines: [
+            { text: "UMPAN BALIK BERKELANJUTAN", bold: true },
+            { text: "KAPRODI", bold: true },
+          ],
+        },
+        { lines: [{ text: "HASIL KERJA", bold: true }], align: "center" },
+        { lines: [{ text: "ANGKA", bold: true }], align: "center" },
       ],
+      fonts,
       8.5,
       10.5,
+      4,
+      6,
       HEADER_BG,
     );
 
@@ -474,37 +655,64 @@ export async function generateEvaluasiSkpPdf(
       y = drawEvalHeader(page, y);
     }
 
-    y = drawTableRow(
+    y = drawStyledTableRow(
       page,
       y,
       20,
       [CONTENT_W],
-      [{ lines: [label], font: bold }],
+      [{ lines: [{ text: label, bold: true }] }],
+      fonts,
       9,
       11,
+      4,
+      6,
       SECTION_BG,
     );
 
     if (items.length === 0) {
-      y = drawTableRow(
+      y = drawStyledTableRow(
         page,
         y,
         22,
         [CONTENT_W],
-        [{ lines: ["Tidak ada penugasan pada bagian ini."], font: regular, align: "center" }],
+        [
+          {
+            lines: [{ text: "Tidak ada penugasan pada bagian ini." }],
+            align: "center",
+          },
+        ],
+        fonts,
         8.8,
         11,
+        4,
+        6,
       );
       return;
     }
 
     items.forEach((tk, idx) => {
-      const targetLines = wrapLines(
-        `[${tk.kategori}] ${tk.namaTarget}\nTarget: ${tk.kuantitasDitugaskan.toLocaleString("id-ID")} ${tk.satuan}${tk.deskripsiIndikator ? `\n${tk.deskripsiIndikator}` : ""}`,
-        regular,
-        fontSize,
-        colWidths[1] - 12,
-      );
+      const targetLines: StyledLine[] = [
+        ...wrapSingleParagraph(
+          `[${tk.kategori}] ${toWinAnsiSafe(tk.namaTarget)}`,
+          bold,
+          fontSize,
+          colWidths[1] - 16,
+        ).map((text) => ({ text, bold: true })),
+        {
+          text: `Target: ${formatQuantityDisplay(tk.kuantitasDitugaskan, tk.satuan)}`,
+        },
+      ];
+      if (tk.deskripsiIndikator) {
+        targetLines.push({ text: "", isSpacer: true });
+        targetLines.push(
+          ...wrapPlainLines(
+            tk.deskripsiIndikator,
+            regular,
+            fontSize,
+            colWidths[1] - 16,
+          ),
+        );
+      }
 
       const achieved =
         tk.realisasiKuantitas !== null
@@ -516,43 +724,45 @@ export async function generateEvaluasiSkpPdf(
         tk.kuantitasDitugaskan > 0
           ? Math.round((achieved / tk.kuantitasDitugaskan) * 100)
           : 0;
-      const realisasiText = [
-        `Realisasi: ${achieved.toLocaleString("id-ID")} / ${tk.kuantitasDitugaskan.toLocaleString("id-ID")} ${tk.satuan} (${pct}%)`,
-        ...tk.buktiRingkasan.map((b) => `- ${b}`),
-      ].join("\n");
-      const realisasiLines = wrapLines(
-        realisasiText,
-        regular,
-        fontSize,
-        colWidths[2] - 12,
-      );
+
+      const realisasiLines: StyledLine[] = [
+        {
+          text: `Realisasi: ${achieved.toLocaleString("id-ID")} / ${tk.kuantitasDitugaskan.toLocaleString("id-ID")} ${toWinAnsiSafe(tk.satuan)} (${pct}%)`,
+          bold: true,
+        },
+      ];
+      for (const b of tk.buktiRingkasan) {
+        realisasiLines.push(
+          ...wrapPlainLines(`- ${b}`, regular, fontSize, colWidths[2] - 16),
+        );
+      }
 
       const umpanText =
         tk.umpanBalikKaprodi ||
         tk.catatanKaprodi ||
         "Belum ada catatan umpan balik.";
-      const umpanLines = wrapLines(
+      const umpanLines = wrapPlainLines(
         umpanText,
         regular,
         fontSize,
-        colWidths[3] - 12,
+        colWidths[3] - 16,
       );
 
       const rating = formatRatingCell(tk.ratingEkspektasi);
-      const ratingLines = wrapLines(
+      const ratingLines = wrapSingleParagraph(
         rating.label,
         bold,
         8.2,
-        colWidths[4] - 8,
-      );
+        colWidths[4] - 12,
+      ).map((text) => ({ text, bold: true }));
 
-      const maxLines = Math.max(
-        targetLines.length,
-        realisasiLines.length,
-        umpanLines.length,
-        ratingLines.length,
+      const maxContentH = Math.max(
+        computeCellHeight(targetLines, lineH, spacerH),
+        computeCellHeight(realisasiLines, lineH, spacerH),
+        computeCellHeight(umpanLines, lineH, spacerH),
+        computeCellHeight(ratingLines, lineH, spacerH),
       );
-      const rowH = Math.max(26, maxLines * lineH + 12);
+      const rowH = Math.max(30, maxContentH + padY * 2);
 
       if (y - rowH < MARGIN_BOTTOM) {
         page = pdfDoc.addPage([A4_LANDSCAPE_W, A4_LANDSCAPE_H]);
@@ -560,21 +770,24 @@ export async function generateEvaluasiSkpPdf(
         y = drawEvalHeader(page, y);
       }
 
-      y = drawTableRow(
+      y = drawStyledTableRow(
         page,
         y,
         rowH,
         colWidths,
         [
-          { lines: [String(idx + 1)], font: regular, align: "center" },
-          { lines: targetLines, font: regular },
-          { lines: realisasiLines, font: regular },
-          { lines: umpanLines, font: regular },
-          { lines: ratingLines, font: bold, align: "center" },
-          { lines: [rating.score], font: bold, align: "center" },
+          { lines: [{ text: String(idx + 1) }], align: "center" },
+          { lines: targetLines },
+          { lines: realisasiLines },
+          { lines: umpanLines },
+          { lines: ratingLines, align: "center" },
+          { lines: [{ text: rating.score, bold: true }], align: "center" },
         ],
+        fonts,
         fontSize,
         lineH,
+        spacerH,
+        padY,
       );
     });
   };
@@ -610,29 +823,70 @@ export async function generateEvaluasiSkpPdf(
           ? "SESUAI EKSPEKTASI"
           : "DI BAWAH EKSPEKTASI";
 
-  if (y - 28 < MARGIN_BOTTOM) {
+  // Predikat Kinerja Pegawai sesuai Matriks 3x3 SKP (dengan asumsi Perilaku Kerja Sesuai/Di Atas Ekspektasi)
+  const predikatKinerja =
+    avgScore === null
+      ? "BELUM DINILAI"
+      : avgScore >= 2.5
+        ? "SANGAT BAIK"
+        : avgScore >= 1.5
+          ? "BAIK"
+          : "BUTUH PERBAIKAN";
+
+  if (y - 48 < MARGIN_BOTTOM) {
     page = pdfDoc.addPage([A4_LANDSCAPE_W, A4_LANDSCAPE_H]);
     y = A4_LANDSCAPE_H - MARGIN_TOP;
   }
 
-  y = drawTableRow(
+  y = drawStyledTableRow(
     page,
     y,
     24,
     [CONTENT_W - 140, 140],
     [
-      { lines: [`RATING HASIL KERJA* : ${overallLabel}`], font: bold },
+      { lines: [{ text: `RATING HASIL KERJA* : ${overallLabel}`, bold: true }] },
       {
         lines: [
-          avgScore !== null ? `Rata-rata: ${avgScore.toFixed(2)}` : "Rata-rata: -",
+          {
+            text:
+              avgScore !== null
+                ? `Rata-rata: ${avgScore.toFixed(2)}`
+                : "Rata-rata: -",
+            bold: true,
+          },
         ],
-        font: bold,
         align: "center",
       },
     ],
+    fonts,
     9.5,
     12,
+    4,
+    7,
     HEADER_BG,
+  );
+
+  y = drawStyledTableRow(
+    page,
+    y,
+    24,
+    [CONTENT_W],
+    [
+      {
+        lines: [
+          {
+            text: `PREDIKAT KINERJA PEGAWAI* : ${predikatKinerja}`,
+            bold: true,
+          },
+        ],
+      },
+    ],
+    fonts,
+    9.5,
+    12,
+    4,
+    7,
+    SECTION_BG,
   );
 
   // Blok Tanda Tangan Kiri (Pegawai) & Kanan (Pejabat Penilai / Kaprodi)

@@ -91,6 +91,9 @@ export function TargetFormModal({
   const [deskripsiIndikator, setDeskripsiIndikator] = useState(
     () => editingTarget?.deskripsiIndikator ?? "",
   );
+  const [targetNarasi, setTargetNarasi] = useState(
+    () => editingTarget?.targetNarasi ?? "",
+  );
   const [kuantitasTotal, setKuantitasTotal] = useState(() =>
     editingTarget ? String(editingTarget.kuantitasTotal) : "",
   );
@@ -144,6 +147,7 @@ export function TargetFormModal({
       jenisHasil,
       namaTarget,
       deskripsiIndikator: deskripsiIndikator.trim() || undefined,
+      targetNarasi: targetNarasi.trim() || undefined,
       kuantitasTotal: Number(kuantitasTotal),
       satuan,
       tahun: Number(tahun),
@@ -267,12 +271,22 @@ export function TargetFormModal({
 
         <TextArea
           id="target-deskripsi-indikator"
-          label="Ukuran keberhasilan / keterangan target (opsional)"
+          label="Ukuran keberhasilan / indikator kinerja individu (opsional)"
           rows={2}
-          placeholder="Contoh: 30% dari total 405 mahasiswa aktif = 121 mahasiswa berprestasi tingkat regional/nasional/internasional"
+          placeholder="Contoh: Persentase mahasiswa aktif Diploma dan Sarjana yang meraih prestasi di tingkat regional, nasional, atau internasional dalam satu tahun akademik."
           value={deskripsiIndikator}
           onChange={(e) => setDeskripsiIndikator(e.target.value)}
           error={fieldErrors.deskripsiIndikator}
+        />
+
+        <Input
+          name="targetNarasi"
+          label="Target (persentase / rasio / keterangan, opsional)"
+          isLoading={isLoading}
+          placeholder="Contoh: 30% dari total mahasiswa aktif (405 mahasiswa)"
+          value={targetNarasi}
+          onChange={(e) => setTargetNarasi(e.target.value)}
+          error={fieldErrors.targetNarasi}
         />
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">

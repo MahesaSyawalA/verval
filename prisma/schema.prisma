@@ -122,6 +122,7 @@ model master_target {
   jenis_hasil         JenisHasilSkp  @default(Utama)
   nama_target         String         @db.VarChar(255)
   deskripsi_indikator String?        @db.Text
+  target_narasi       String?        @db.VarChar(255)
   kuantitas_total     Int
   satuan              String         @db.VarChar(50)
   tahun               Int            @db.Year

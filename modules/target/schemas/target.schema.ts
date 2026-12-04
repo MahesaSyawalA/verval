@@ -48,6 +48,12 @@ export const masterTargetSchema = z.object({
     .max(2000, "Deskripsi indikator maksimal 2000 karakter.")
     .optional()
     .nullable(),
+  targetNarasi: z
+    .string()
+    .trim()
+    .max(255, "Narasi target maksimal 255 karakter.")
+    .optional()
+    .nullable(),
   kuantitasTotal: z.coerce
     .number()
     .int("Kuantitas harus berupa bilangan bulat.")
