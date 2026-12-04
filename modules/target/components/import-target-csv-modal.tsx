@@ -215,7 +215,7 @@ export function ImportTargetCsvModal({
               <span>Total {rows.length} baris</span>
             </div>
 
-            <div className="max-h-60 overflow-auto rounded-2xl border border-border-soft">
+            <div className="max-h-60 overflow-auto no-scrollbar rounded-2xl border border-border-soft">
               <table className="w-full border-collapse text-left text-[12px]">
                 <thead className="sticky top-0 bg-surface text-ink-muted">
                   <tr>

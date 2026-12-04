@@ -220,8 +220,48 @@ export function TargetFormModal({
       title={isEditing ? "Ubah Target" : "Tambah Target"}
       subtitle="Atur isian bukti sendiri karena bisa berubah tiap tahun"
       size="lg"
+      footer={
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="lg"
+              fullWidth
+              onClick={onClose}
+              disabled={isPending}
+            >
+              Batal
+            </Button>
+            {isEditing &&
+              editingTarget &&
+              editingTarget.kuantitasDitugaskan === 0 && (
+                <Button
+                  type="button"
+                  variant="danger"
+                  size="lg"
+                  onClick={handleDelete}
+                  isLoading={deleteMutation.isPending}
+                >
+                  Hapus
+                </Button>
+              )}
+          </div>
+
+          <Button
+            type="submit"
+            form="target-form"
+            variant="primary"
+            size="lg"
+            fullWidth
+            isLoading={createMutation.isPending || updateMutation.isPending}
+          >
+            Simpan Target
+          </Button>
+        </div>
+      }
     >
-      <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+      <form id="target-form" onSubmit={handleSubmit} className="space-y-4" noValidate>
         {formError && <Alert status="error">{formError}</Alert>}
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -446,44 +486,6 @@ export function TargetFormModal({
             Tipe: Teks, Angka, Tanggal, Tautan, File. Form upload bukti dosen
             dibuat otomatis dari daftar ini.
           </div>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-4">
-          <div className="flex items-center gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="lg"
-              fullWidth
-              onClick={onClose}
-              disabled={isPending}
-            >
-              Batal
-            </Button>
-            {isEditing &&
-              editingTarget &&
-              editingTarget.kuantitasDitugaskan === 0 && (
-                <Button
-                  type="button"
-                  variant="danger"
-                  size="lg"
-                  onClick={handleDelete}
-                  isLoading={deleteMutation.isPending}
-                >
-                  Hapus
-                </Button>
-              )}
-          </div>
-
-          <Button
-            type="submit"
-            variant="primary"
-            size="lg"
-            fullWidth
-            isLoading={createMutation.isPending || updateMutation.isPending}
-          >
-            Simpan Target
-          </Button>
         </div>
       </form>
     </ModalForm>

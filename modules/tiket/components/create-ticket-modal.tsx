@@ -254,8 +254,34 @@ export function CreateTicketModal({
       title="Buat Penugasan SKP"
       subtitle="Bagikan target Prodi ke satu atau beberapa dosen sekaligus dengan kuantitas masing-masing"
       size="lg"
+      footer={
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <Button
+            type="button"
+            variant="outline"
+            size="lg"
+            fullWidth
+            onClick={onClose}
+            disabled={isSubmitting}
+          >
+            Batal
+          </Button>
+          <Button
+            type="submit"
+            form="create-ticket-form"
+            variant="primary"
+            size="lg"
+            fullWidth
+            isLoading={isSubmitting}
+          >
+            {rows.length > 1
+              ? `Buat ${rows.length} Tiket & Kirim`
+              : "Buat Tiket & Kirim"}
+          </Button>
+        </div>
+      }
     >
-      <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+      <form id="create-ticket-form" onSubmit={handleSubmit} className="space-y-4" noValidate>
         {formError && <Alert status="error">{formError}</Alert>}
 
         <Select
@@ -403,7 +429,7 @@ export function CreateTicketModal({
           />
 
           {rows.length > 0 ? (
-            <div className="max-h-56 space-y-2 overflow-y-auto rounded-2xl border border-border-soft bg-surface/60 p-3">
+            <div className="max-h-56 space-y-2 overflow-y-auto no-scrollbar rounded-2xl border border-border-soft bg-surface/60 p-3">
               {rows.map((row, idx) => {
                 const dosen = dosenOptions.find((d) => d.id === row.dosenId);
                 return (
@@ -600,30 +626,6 @@ export function CreateTicketModal({
           {rows.length > 1
             ? `Akan dibuat ${rows.length} tiket otomatis mulai ${previewCode} · Status awal: Ditugaskan`
             : `Tiket otomatis: ${previewCode} · Status awal: Ditugaskan`}
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-          <Button
-            type="button"
-            variant="outline"
-            size="lg"
-            fullWidth
-            onClick={onClose}
-            disabled={isSubmitting}
-          >
-            Batal
-          </Button>
-          <Button
-            type="submit"
-            variant="primary"
-            size="lg"
-            fullWidth
-            isLoading={isSubmitting}
-          >
-            {rows.length > 1
-              ? `Buat ${rows.length} Tiket & Kirim`
-              : "Buat Tiket & Kirim"}
-          </Button>
         </div>
       </form>
     </ModalForm>

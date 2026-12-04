@@ -241,8 +241,34 @@ export function UploadBuktiModal({
       title={modalTitle}
       subtitle={`Target ${ticket.kodeTarget} ${ticket.namaTarget} · target ${formatTargetQuantity(ticket.kuantitasDitugaskan, ticket.satuan)}`}
       size="lg"
+      footer={
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <Button
+            type="button"
+            variant="outline"
+            size="lg"
+            fullWidth
+            disabled={isApproved}
+            isLoading={submitMutation.isPending}
+            onClick={() => void handleAction("draft")}
+          >
+            Simpan Draf
+          </Button>
+          <Button
+            type="submit"
+            form="upload-bukti-form"
+            variant="primary"
+            size="lg"
+            fullWidth
+            disabled={isApproved}
+            isLoading={submitMutation.isPending}
+          >
+            Kirim untuk Verifikasi
+          </Button>
+        </div>
+      }
     >
-      <form onSubmit={handleFormSubmit} className="space-y-4" noValidate>
+      <form id="upload-bukti-form" onSubmit={handleFormSubmit} className="space-y-4" noValidate>
         {formError && <Alert status="error">{formError}</Alert>}
 
         {isApproved && (
@@ -360,30 +386,6 @@ export function UploadBuktiModal({
               );
             })
           )}
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-4">
-          <Button
-            type="button"
-            variant="outline"
-            size="lg"
-            fullWidth
-            disabled={isApproved}
-            isLoading={submitMutation.isPending}
-            onClick={() => void handleAction("draft")}
-          >
-            Simpan Draf
-          </Button>
-          <Button
-            type="submit"
-            variant="primary"
-            size="lg"
-            fullWidth
-            disabled={isApproved}
-            isLoading={submitMutation.isPending}
-          >
-            Kirim untuk Verifikasi
-          </Button>
         </div>
       </form>
     </ModalForm>

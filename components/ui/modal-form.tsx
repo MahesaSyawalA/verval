@@ -40,12 +40,12 @@ export function ModalForm({
     >
       <div
         className={cn(
-          "relative w-full rounded-3xl bg-card p-6 shadow-xl border border-border-soft max-h-[90vh] flex flex-col",
+          "relative w-full rounded-3xl bg-card p-4 sm:p-6 shadow-xl border border-border-soft max-h-[90dvh] flex flex-col",
           SIZE_CLASSES[size],
         )}
       >
-        <div className="flex items-start justify-between gap-4 pb-4 border-b border-border-soft">
-          <div>
+        <div className="shrink-0 flex items-start justify-between gap-4 pb-4 border-b border-border-soft">
+          <div className="min-w-0">
             <h2
               id="modal-form-title"
               className="font-heading text-h5 font-bold text-ink"
@@ -60,18 +60,20 @@ export function ModalForm({
             type="button"
             onClick={onClose}
             aria-label="Tutup modal"
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-surface text-ink-muted hover:bg-primary-50 hover:text-brand transition-colors cursor-pointer"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface text-ink-muted hover:bg-primary-50 hover:text-brand transition-colors cursor-pointer"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        <div className="py-5 overflow-y-auto flex-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="py-4 sm:py-5 overflow-y-auto flex-1 no-scrollbar">
           {children}
         </div>
 
         {footer && (
-          <div className="pt-4 border-t border-border-soft">{footer}</div>
+          <div className="shrink-0 pt-4 border-t border-border-soft bg-card">
+            {footer}
+          </div>
         )}
       </div>
     </div>
