@@ -273,18 +273,8 @@ export async function submitTicketBukti(
     if (ticket.status === "Ditugaskan") {
       nextStatus = "Dikerjakan";
       historyToRecord.push("Dikerjakan");
-    } else if (
-      ticket.status === "Dikerjakan" ||
-      ticket.status === "Ditolak" ||
-      ticket.status === "Menunggu_Verifikasi"
-    ) {
-      nextStatus = ticket.status;
     } else {
-      throw new AppError(
-        "CONFLICT",
-        `Tidak dapat menyimpan draf saat tiket berstatus "${ticket.status.replace(/_/g, " ")}".`,
-        409,
-      );
+      nextStatus = ticket.status;
     }
   } else {
     // action === "submit" -> Menunggu_Verifikasi (izinkan penambahan bukti bertahap saat masih Menunggu_Verifikasi)
@@ -294,15 +284,9 @@ export async function submitTicketBukti(
     } else if (ticket.status === "Dikerjakan" || ticket.status === "Ditolak") {
       nextStatus = "Menunggu_Verifikasi";
       historyToRecord.push("Menunggu Verifikasi");
-    } else if (ticket.status === "Menunggu_Verifikasi") {
+    } else {
       nextStatus = "Menunggu_Verifikasi";
       historyToRecord.push("Pembaruan Bukti");
-    } else {
-      throw new AppError(
-        "CONFLICT",
-        `Tiket berstatus "${ticket.status.replace(/_/g, " ")}" tidak dapat dikirim untuk verifikasi.`,
-        409,
-      );
     }
   }
 

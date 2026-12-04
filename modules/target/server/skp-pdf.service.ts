@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import {
+  degrees,
   PDFDocument,
   rgb,
   StandardFonts,
@@ -9,6 +10,7 @@ import {
   type PDFPage,
 } from "pdf-lib";
 import type {
+  CapaianOrganisasiLabel,
   EvaluasiSkpDosenData,
   EvaluasiSkpTicketRow,
   MatriksPeranHasilRow,
@@ -21,8 +23,12 @@ const MARGIN_TOP = 40;
 const MARGIN_BOTTOM = 44;
 const CONTENT_W = A4_LANDSCAPE_W - MARGIN_X * 2;
 const BLACK = rgb(0, 0, 0);
+const WHITE = rgb(1, 1, 1);
 const HEADER_BG = rgb(0.95, 0.97, 0.99);
 const SECTION_BG = rgb(0.89, 0.93, 0.98);
+const GREEN_HEADER_BG = rgb(0.67, 0.82, 0.56);
+const CHART_LINE_COLOR = rgb(0.28, 0.52, 0.82);
+const CHART_GRID_COLOR = rgb(0.82, 0.85, 0.9);
 const BORDER_COLOR = rgb(0.2, 0.2, 0.2);
 
 export const OFFICIAL_SKP_SIGNER = {
@@ -605,13 +611,270 @@ function drawSkpIdentityTable(
   return y;
 }
 
+/**
+ * Menggambar seksi CAPAIAN KINERJA ORGANISASI* & grafik vektor POLA DISTRIBUSI
+ * sesuai standar resmi Evaluasi Kinerja Pegawai (PermenPANRB No. 6/2022).
+ */
+function drawPolaDistribusiSection(
+  page: PDFPage,
+  startY: number,
+  capaian: CapaianOrganisasiLabel,
+  fonts: { regular: PDFFont; bold: PDFFont; italic?: PDFFont },
+): number {
+  let y = drawStyledTableRow(
+    page,
+    startY,
+    17,
+    [CONTENT_W],
+    [{ lines: [{ text: "CAPAIAN KINERJA ORGANISASI*", bold: true }] }],
+    fonts,
+    8.5,
+    10.5,
+    4,
+    4,
+    SECTION_BG,
+  );
+
+  y = drawStyledTableRow(
+    page,
+    y,
+    17,
+    [CONTENT_W],
+    [{ lines: [{ text: capaian, bold: true }] }],
+    fonts,
+    8.5,
+    10.5,
+    4,
+    4,
+  );
+
+  y = drawStyledTableRow(
+    page,
+    y,
+    17,
+    [CONTENT_W],
+    [{ lines: [{ text: "POLA DISTRIBUSI:", bold: true }] }],
+    fonts,
+    8.5,
+    10.5,
+    4,
+    4,
+    SECTION_BG,
+  );
+
+  // Kotak kontainer grafik (background biru muda)
+  const containerH = 148;
+  const containerBottomY = y - containerH;
+  page.drawRectangle({
+    x: MARGIN_X,
+    y: containerBottomY,
+    width: CONTENT_W,
+    height: containerH,
+    color: SECTION_BG,
+    borderColor: BORDER_COLOR,
+    borderWidth: 0.75,
+  });
+
+  // Kartu putih grafik di tengah
+  const cardW = 290;
+  const cardH = 134;
+  const cardX = MARGIN_X + (CONTENT_W - cardW) / 2;
+  const cardY = containerBottomY + (containerH - cardH) / 2;
+
+  page.drawRectangle({
+    x: cardX,
+    y: cardY,
+    width: cardW,
+    height: cardH,
+    color: WHITE,
+    borderColor: rgb(0.55, 0.6, 0.68),
+    borderWidth: 0.75,
+  });
+
+  // Area plot di dalam kartu putih
+  const plotLeft = cardX + 46;
+  const plotRight = cardX + cardW - 14;
+  const plotBottom = cardY + 28;
+  const plotTop = cardY + cardH - 12;
+  const plotW = plotRight - plotLeft;
+  const plotH = plotTop - plotBottom;
+
+  // Label vertikal sumbu Y: "FREKUENSI PEGAWAI"
+  const yAxisTitle = "FREKUENSI PEGAWAI";
+  const yAxisTitleW = fonts.regular.widthOfTextAtSize(yAxisTitle, 6.8);
+  page.drawText(yAxisTitle, {
+    x: cardX + 14,
+    y: plotBottom + (plotH - yAxisTitleW) / 2,
+    size: 6.8,
+    font: fonts.regular,
+    color: BLACK,
+    rotate: degrees(90),
+  });
+
+  // Grid horizontal & angka sumbu Y (0..70)
+  for (let val = 0; val <= 70; val += 10) {
+    const gy = plotBottom + (val / 70) * plotH;
+    page.drawLine({
+      start: { x: plotLeft, y: gy },
+      end: { x: plotRight, y: gy },
+      thickness: val === 0 ? 0.75 : 0.45,
+      color: val === 0 ? rgb(0.55, 0.58, 0.64) : CHART_GRID_COLOR,
+    });
+
+    const tickLabel = String(val);
+    const tw = fonts.regular.widthOfTextAtSize(tickLabel, 6.8);
+    page.drawText(tickLabel, {
+      x: plotLeft - tw - 5,
+      y: gy - 2.3,
+      size: 6.8,
+      font: fonts.regular,
+      color: BLACK,
+    });
+  }
+
+  // Kurva panduan distribusi sesuai Capaian Kinerja Organisasi
+  const curveValues: Record<CapaianOrganisasiLabel, [number, number, number, number, number]> = {
+    BAIK: [10, 16, 32, 58, 10],
+    ISTIMEWA: [5, 10, 18, 36, 62],
+    "BUTUH PERBAIKAN": [14, 24, 56, 26, 8],
+  };
+  const values = curveValues[capaian] ?? curveValues.BAIK;
+  const xLabels: Array<[string, string?]> = [
+    ["Sangat", "Kurang"],
+    ["Kurang/", "Misconduct"],
+    ["Butuh", "Perbaikan"],
+    ["Baik"],
+    ["Sangat", "Baik"],
+  ];
+
+  const points = values.map((v, idx) => {
+    const px = plotLeft + ((idx + 0.5) / values.length) * plotW;
+    const py = plotBottom + (v / 70) * plotH;
+    return { x: px, y: py };
+  });
+
+  // Gambar label sumbu X
+  xLabels.forEach(([line1, line2], idx) => {
+    const cx = points[idx].x;
+    const w1 = fonts.regular.widthOfTextAtSize(line1, 6.6);
+    page.drawText(line1, {
+      x: cx - w1 / 2,
+      y: plotBottom - 10,
+      size: 6.6,
+      font: fonts.regular,
+      color: BLACK,
+    });
+    if (line2) {
+      const w2 = fonts.regular.widthOfTextAtSize(line2, 6.6);
+      page.drawText(line2, {
+        x: cx - w2 / 2,
+        y: plotBottom - 18,
+        size: 6.6,
+        font: fonts.regular,
+        color: BLACK,
+      });
+    }
+  });
+
+  // Interpolasi Catmull-Rom untuk kurva halus
+  const smoothPts: Array<{ x: number; y: number }> = [];
+  for (let i = 0; i < points.length - 1; i += 1) {
+    const p0 = points[Math.max(0, i - 1)];
+    const p1 = points[i];
+    const p2 = points[i + 1];
+    const p3 = points[Math.min(points.length - 1, i + 2)];
+    const steps = 12;
+    for (let s = 0; s <= steps; s += 1) {
+      if (i > 0 && s === 0) continue;
+      const t = s / steps;
+      const t2 = t * t;
+      const t3 = t2 * t;
+      const sx =
+        0.5 *
+        (2 * p1.x +
+          (-p0.x + p2.x) * t +
+          (2 * p0.x - 5 * p1.x + 4 * p2.x - p3.x) * t2 +
+          (-p0.x + 3 * p1.x - 3 * p2.x + p3.x) * t3);
+      const sy =
+        0.5 *
+        (2 * p1.y +
+          (-p0.y + p2.y) * t +
+          (2 * p0.y - 5 * p1.y + 4 * p2.y - p3.y) * t2 +
+          (-p0.y + 3 * p1.y - 3 * p2.y + p3.y) * t3);
+      smoothPts.push({
+        x: sx,
+        y: Math.max(plotBottom + 1, Math.min(plotTop - 1, sy)),
+      });
+    }
+  }
+
+  for (let i = 0; i < smoothPts.length - 1; i += 1) {
+    page.drawLine({
+      start: smoothPts[i],
+      end: smoothPts[i + 1],
+      thickness: 1.5,
+      color: CHART_LINE_COLOR,
+    });
+  }
+
+  return containerBottomY;
+}
+
+function drawTextLinesInRect(
+  page: PDFPage,
+  x: number,
+  topY: number,
+  width: number,
+  height: number,
+  lines: StyledLine[],
+  fonts: { regular: PDFFont; bold: PDFFont; italic?: PDFFont },
+  fontSize: number,
+  lineHeight: number,
+  spacerHeight: number,
+  paddingTop: number,
+  align: "left" | "center" = "left",
+  verticalCenter = false,
+) {
+  const contentH = computeCellHeight(lines, lineHeight, spacerHeight);
+  let textY = verticalCenter
+    ? topY - (height - contentH) / 2 - fontSize * 0.78
+    : topY - paddingTop - fontSize * 0.75;
+
+  for (const line of lines) {
+    if (line.isSpacer) {
+      textY -= spacerHeight;
+      continue;
+    }
+    const activeFont = line.bold
+      ? fonts.bold
+      : line.italic && fonts.italic
+        ? fonts.italic
+        : fonts.regular;
+    const textW = activeFont.widthOfTextAtSize(line.text, fontSize);
+    const drawX =
+      align === "center"
+        ? x + Math.max(3, (width - textW) / 2)
+        : x + 7 + (line.indentX ?? 0);
+
+    page.drawText(line.text, {
+      x: drawX,
+      y: textY,
+      size: fontSize,
+      font: activeFont,
+      color: BLACK,
+    });
+    textY -= lineHeight;
+  }
+}
+
 export async function generateEvaluasiSkpPdf(
   data: EvaluasiSkpDosenData,
 ): Promise<Uint8Array> {
   const pdfDoc = await PDFDocument.create();
   const regular = await pdfDoc.embedFont(StandardFonts.TimesRoman);
   const bold = await pdfDoc.embedFont(StandardFonts.TimesRomanBold);
-  const fonts = { regular, bold };
+  const italic = await pdfDoc.embedFont(StandardFonts.TimesRomanItalic);
+  const fonts = { regular, bold, italic };
 
   let page = pdfDoc.addPage([A4_LANDSCAPE_W, A4_LANDSCAPE_H]);
   let y = A4_LANDSCAPE_H - MARGIN_TOP;
@@ -639,53 +902,114 @@ export async function generateEvaluasiSkpPdf(
   // Identitas 6 Kolom (Pegawai yang Dinilai vs Pejabat Penilai Kinerja)
   y = drawSkpIdentityTable(page, y, data.dosen, fonts);
 
-  y -= 10;
+  // Capaian Kinerja Organisasi & Grafik Vektor Pola Distribusi
+  y = drawPolaDistribusiSection(
+    page,
+    y,
+    data.capaianOrganisasi ?? "BAIK",
+    fonts,
+  );
 
-  const colWidths = [
-    28,
-    235,
-    185,
-    185,
-    95,
-    CONTENT_W - 28 - 235 - 185 - 185 - 95,
-  ];
-  const fontSize = 8.8;
-  const lineH = 12;
+  // Lebar kolom presisi (kolom Angka = 48pt agar header "Angka" & nilai duduk lega di tengah)
+  const colNoW = 26;
+  const colHasilW = 236;
+  const colRealW = 166;
+  const colUmpanW = 178;
+  const colRatingW = 104;
+  const colAngkaW = CONTENT_W - colNoW - colHasilW - colRealW - colUmpanW - colRatingW;
+
+  const fontSize = 8.5;
+  const lineH = 11.5;
   const spacerH = 5;
-  const padY = 7;
+  const padY = 6;
 
-  const drawEvalHeader = (targetPage: PDFPage, startY: number): number =>
-    drawStyledTableRow(
-      targetPage,
-      startY,
-      28,
-      colWidths,
-      [
-        { lines: [{ text: "NO", bold: true }], align: "center" },
-        { lines: [{ text: "HASIL KERJA & TARGET", bold: true }] },
-        {
-          lines: [
-            { text: "REALISASI BERDASARKAN", bold: true },
-            { text: "BUKTI DUKUNG", bold: true },
-          ],
-        },
-        {
-          lines: [
-            { text: "UMPAN BALIK BERKELANJUTAN", bold: true },
-            { text: "KAPRODI", bold: true },
-          ],
-        },
-        { lines: [{ text: "HASIL KERJA", bold: true }], align: "center" },
-        { lines: [{ text: "ANGKA", bold: true }], align: "center" },
-      ],
-      fonts,
-      8.5,
-      10.5,
-      4,
-      6,
-      HEADER_BG,
-    );
+  const drawEvalHeader = (targetPage: PDFPage, startY: number): number => {
+    const headerH = 44;
+    const bottomY = startY - headerH;
+    const headerDefs: Array<{
+      w: number;
+      bg: ReturnType<typeof rgb>;
+      align: "left" | "center";
+      lines: StyledLine[];
+    }> = [
+      {
+        w: colNoW + colHasilW,
+        bg: SECTION_BG,
+        align: "left",
+        lines: [{ text: "HASIL KERJA", bold: true }],
+      },
+      {
+        w: colRealW,
+        bg: SECTION_BG,
+        align: "center",
+        lines: [
+          { text: "REALISASI BERDASARKAN", bold: true },
+          { text: "BUKTI DUKUNG", bold: true },
+        ],
+      },
+      {
+        w: colUmpanW,
+        bg: SECTION_BG,
+        align: "center",
+        lines: [
+          { text: "UMPAN BALIK BERKELANJUTAN", bold: true },
+          { text: "BERDASARKAN BUKTI DUKUNG", bold: true },
+        ],
+      },
+      {
+        w: colRatingW,
+        bg: GREEN_HEADER_BG,
+        align: "center",
+        lines: [
+          { text: "HASIL KERJA", bold: true },
+          { text: "1-Dibawah Ekspektasi" },
+          { text: "2-Sesuai Ekspektasi" },
+          { text: "3-Diatas Ekspektasi" },
+        ],
+      },
+      {
+        w: colAngkaW,
+        bg: GREEN_HEADER_BG,
+        align: "center",
+        lines: [{ text: "Angka", bold: true }],
+      },
+    ];
 
+    let x = MARGIN_X;
+    for (const def of headerDefs) {
+      targetPage.drawRectangle({
+        x,
+        y: bottomY,
+        width: def.w,
+        height: headerH,
+        color: def.bg,
+        borderColor: BORDER_COLOR,
+        borderWidth: 0.75,
+      });
+      drawTextLinesInRect(
+        targetPage,
+        x,
+        startY,
+        def.w,
+        headerH,
+        def.lines,
+        fonts,
+        8,
+        10,
+        3,
+        4,
+        def.align,
+        true,
+      );
+      x += def.w;
+    }
+    return bottomY;
+  };
+
+  if (y - 68 < MARGIN_BOTTOM) {
+    page = pdfDoc.addPage([A4_LANDSCAPE_W, A4_LANDSCAPE_H]);
+    y = A4_LANDSCAPE_H - MARGIN_TOP;
+  }
   y = drawEvalHeader(page, y);
 
   const drawGroup = (label: string, items: EvaluasiSkpTicketRow[]) => {
@@ -698,14 +1022,14 @@ export async function generateEvaluasiSkpPdf(
     y = drawStyledTableRow(
       page,
       y,
-      20,
+      19,
       [CONTENT_W],
       [{ lines: [{ text: label, bold: true }] }],
       fonts,
-      9,
+      8.8,
       11,
       4,
-      6,
+      5,
       SECTION_BG,
     );
 
@@ -722,7 +1046,7 @@ export async function generateEvaluasiSkpPdf(
           },
         ],
         fonts,
-        8.8,
+        8.6,
         11,
         4,
         6,
@@ -731,28 +1055,40 @@ export async function generateEvaluasiSkpPdf(
     }
 
     items.forEach((tk, idx) => {
-      const targetLines: StyledLine[] = [
-        ...wrapSingleParagraph(
-          `[${tk.kategori}] ${toWinAnsiSafe(tk.namaTarget)}`,
-          bold,
+      // Sub-baris 1 (Kolom 1 & 2): Nomor + Judul Target (tanpa prefix [IKU])
+      const titleLines: StyledLine[] = wrapSingleParagraph(
+        toWinAnsiSafe(tk.namaTarget),
+        regular,
+        fontSize,
+        colHasilW - 14,
+      ).map((text) => ({ text }));
+      const subRow1H = Math.max(
+        18,
+        computeCellHeight(titleLines, lineH, spacerH) + 8,
+      );
+
+      // Sub-baris 2 (Kolom 1 & 2): Ukuran keberhasilan / Indikator Kinerja Individu, Target
+      const detailLines: StyledLine[] = [
+        {
+          text: "Ukuran keberhasilan / Indikator Kinerja Individu, Target:",
+          bold: true,
+        },
+        ...wrapPlainLines(
+          tk.deskripsiIndikator || tk.namaTarget,
+          regular,
           fontSize,
-          colWidths[1] - 16,
-        ).map((text) => ({ text, bold: true })),
+          colHasilW - 14,
+        ),
+        { text: "", isSpacer: true },
         {
           text: `Target: ${formatQuantityDisplay(tk.kuantitasDitugaskan, tk.satuan)}`,
+          bold: true,
         },
       ];
-      if (tk.deskripsiIndikator) {
-        targetLines.push({ text: "", isSpacer: true });
-        targetLines.push(
-          ...wrapPlainLines(
-            tk.deskripsiIndikator,
-            regular,
-            fontSize,
-            colWidths[1] - 16,
-          ),
-        );
-      }
+      const baseSubRow2H = Math.max(
+        26,
+        computeCellHeight(detailLines, lineH, spacerH) + padY * 2,
+      );
 
       const achieved =
         tk.realisasiKuantitas !== null
@@ -773,7 +1109,7 @@ export async function generateEvaluasiSkpPdf(
       ];
       for (const b of tk.buktiRingkasan) {
         realisasiLines.push(
-          ...wrapPlainLines(`- ${b}`, regular, fontSize, colWidths[2] - 16),
+          ...wrapPlainLines(`- ${b}`, regular, fontSize, colRealW - 14),
         );
       }
 
@@ -785,50 +1121,170 @@ export async function generateEvaluasiSkpPdf(
         umpanText,
         regular,
         fontSize,
-        colWidths[3] - 16,
+        colUmpanW - 14,
       );
 
       const rating = formatRatingCell(tk.ratingEkspektasi);
       const ratingLines = wrapSingleParagraph(
         rating.label,
         bold,
-        8.2,
-        colWidths[4] - 12,
+        8,
+        colRatingW - 10,
       ).map((text) => ({ text, bold: true }));
 
-      const maxContentH = Math.max(
-        computeCellHeight(targetLines, lineH, spacerH),
-        computeCellHeight(realisasiLines, lineH, spacerH),
-        computeCellHeight(umpanLines, lineH, spacerH),
-        computeCellHeight(ratingLines, lineH, spacerH),
+      const rightMinH = Math.max(
+        computeCellHeight(realisasiLines, lineH, spacerH) + padY * 2,
+        computeCellHeight(umpanLines, lineH, spacerH) + padY * 2,
+        computeCellHeight(ratingLines, lineH, spacerH) + padY * 2,
       );
-      const rowH = Math.max(30, maxContentH + padY * 2);
+      const totalRowH = Math.max(subRow1H + baseSubRow2H, rightMinH);
+      const subRow2H = totalRowH - subRow1H;
 
-      if (y - rowH < MARGIN_BOTTOM) {
+      if (y - totalRowH < MARGIN_BOTTOM) {
         page = pdfDoc.addPage([A4_LANDSCAPE_W, A4_LANDSCAPE_H]);
         y = A4_LANDSCAPE_H - MARGIN_TOP;
         y = drawEvalHeader(page, y);
       }
 
-      y = drawStyledTableRow(
+      const topY = y;
+      const midY = topY - subRow1H;
+      const bottomY = topY - totalRowH;
+
+      // Kolom 1 Sub-baris 1 (No)
+      page.drawRectangle({
+        x: MARGIN_X,
+        y: midY,
+        width: colNoW,
+        height: subRow1H,
+        borderColor: BORDER_COLOR,
+        borderWidth: 0.75,
+      });
+      drawTextLinesInRect(
         page,
-        y,
-        rowH,
-        colWidths,
-        [
-          { lines: [{ text: String(idx + 1) }], align: "center" },
-          { lines: targetLines },
-          { lines: realisasiLines },
-          { lines: umpanLines },
-          { lines: ratingLines, align: "center" },
-          { lines: [{ text: rating.score, bold: true }], align: "center" },
-        ],
+        MARGIN_X,
+        topY,
+        colNoW,
+        subRow1H,
+        [{ text: String(idx + 1) }],
+        fonts,
+        fontSize,
+        lineH,
+        spacerH,
+        4,
+        "center",
+        true,
+      );
+
+      // Kolom 2 Sub-baris 1 (Judul Target)
+      const col2X = MARGIN_X + colNoW;
+      page.drawRectangle({
+        x: col2X,
+        y: midY,
+        width: colHasilW,
+        height: subRow1H,
+        borderColor: BORDER_COLOR,
+        borderWidth: 0.75,
+      });
+      drawTextLinesInRect(
+        page,
+        col2X,
+        topY,
+        colHasilW,
+        subRow1H,
+        titleLines,
+        fonts,
+        fontSize,
+        lineH,
+        spacerH,
+        4,
+        "left",
+        false,
+      );
+
+      // Kolom 1 Sub-baris 2 (kosong)
+      page.drawRectangle({
+        x: MARGIN_X,
+        y: bottomY,
+        width: colNoW,
+        height: subRow2H,
+        borderColor: BORDER_COLOR,
+        borderWidth: 0.75,
+      });
+
+      // Kolom 2 Sub-baris 2 (Ukuran Keberhasilan & Target)
+      page.drawRectangle({
+        x: col2X,
+        y: bottomY,
+        width: colHasilW,
+        height: subRow2H,
+        borderColor: BORDER_COLOR,
+        borderWidth: 0.75,
+      });
+      drawTextLinesInRect(
+        page,
+        col2X,
+        midY,
+        colHasilW,
+        subRow2H,
+        detailLines,
         fonts,
         fontSize,
         lineH,
         spacerH,
         padY,
+        "left",
+        false,
       );
+
+      // Kolom 3..6 menyatu vertikal penuh (rowSpan = totalRowH)
+      const mergedCols: Array<{
+        w: number;
+        lines: StyledLine[];
+        align: "left" | "center";
+        vCenter: boolean;
+        size: number;
+      }> = [
+        { w: colRealW, lines: realisasiLines, align: "left", vCenter: false, size: fontSize },
+        { w: colUmpanW, lines: umpanLines, align: "left", vCenter: false, size: fontSize },
+        { w: colRatingW, lines: ratingLines, align: "center", vCenter: true, size: 8 },
+        {
+          w: colAngkaW,
+          lines: [{ text: rating.score, bold: true }],
+          align: "center",
+          vCenter: true,
+          size: fontSize,
+        },
+      ];
+
+      let cx = col2X + colHasilW;
+      for (const mc of mergedCols) {
+        page.drawRectangle({
+          x: cx,
+          y: bottomY,
+          width: mc.w,
+          height: totalRowH,
+          borderColor: BORDER_COLOR,
+          borderWidth: 0.75,
+        });
+        drawTextLinesInRect(
+          page,
+          cx,
+          topY,
+          mc.w,
+          totalRowH,
+          mc.lines,
+          fonts,
+          mc.size,
+          lineH,
+          spacerH,
+          padY,
+          mc.align,
+          mc.vCenter,
+        );
+        cx += mc.w;
+      }
+
+      y = bottomY;
     });
   };
 
@@ -839,8 +1295,8 @@ export async function generateEvaluasiSkpPdf(
   drawGroup("B. TAMBAHAN", tambahanItems);
 
   // Ringkasan Rating Hasil Kerja
-  const scores = data.tickets
-    .map((t) =>
+  const scores: number[] = data.tickets
+    .map<number | null>((t) =>
       t.ratingEkspektasi === "Di_Atas_Ekspektasi"
         ? 3
         : t.ratingEkspektasi === "Sesuai_Ekspektasi"

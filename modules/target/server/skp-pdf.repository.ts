@@ -43,8 +43,11 @@ export interface EvaluasiSkpTicketRow {
   buktiRingkasan: string[];
 }
 
+export type CapaianOrganisasiLabel = "ISTIMEWA" | "BAIK" | "BUTUH PERBAIKAN";
+
 export interface EvaluasiSkpDosenData {
   tahun: number;
+  capaianOrganisasi?: CapaianOrganisasiLabel;
   dosen: {
     id: string;
     namaLengkap: string;
@@ -134,8 +137,29 @@ export async function fetchEvaluasiSkpDosenData(
   const resolvedYear =
     tahun ?? tickets[0]?.master_target.tahun ?? new Date().getFullYear();
 
+  // Hitung Capaian Kinerja Organisasi (Prodi RPL) berdasarkan rata-rata rating seluruh dosen di tahun tersebut
+  const orgRatings = await db.tiket_penugasan.findMany({
+    where: {
+      master_target: { tahun: resolvedYear },
+      rating_ekspektasi: { not: null },
+    },
+    select: { rating_ekspektasi: true },
+  });
+  let capaianOrganisasi: CapaianOrganisasiLabel = "BAIK";
+  if (orgRatings.length > 0) {
+    const totalScore = orgRatings.reduce((acc, r) => {
+      if (r.rating_ekspektasi === "Di_Atas_Ekspektasi") return acc + 3;
+      if (r.rating_ekspektasi === "Sesuai_Ekspektasi") return acc + 2;
+      return acc + 1;
+    }, 0);
+    const avgOrg = totalScore / orgRatings.length;
+    capaianOrganisasi =
+      avgOrg >= 2.5 ? "ISTIMEWA" : avgOrg >= 1.5 ? "BAIK" : "BUTUH PERBAIKAN";
+  }
+
   return {
     tahun: resolvedYear,
+    capaianOrganisasi,
     dosen: {
       id: dosen.id,
       namaLengkap: dosen.nama_lengkap,
