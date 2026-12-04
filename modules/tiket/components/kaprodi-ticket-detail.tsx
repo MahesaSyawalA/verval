@@ -15,6 +15,7 @@ import { cn, getInitials } from "@/lib/utils";
 import { validateAndSanitizeForm } from "@/lib/security-client";
 import { useTicketDetail, useVerifyTicket } from "../hooks/use-tickets";
 import { verifyTiketSchema } from "../schemas/tiket.schema";
+import { EvaluasiSkpCard } from "./evaluasi-skp-card";
 
 export interface KaprodiTicketDetailProps {
   ticketId: string;
@@ -356,6 +357,12 @@ export function KaprodiTicketDetail({
               </Button>
             </div>
           </Card>
+
+          <EvaluasiSkpCard
+            key={`${ticket.id}-${ticket.tanggalEvaluasi ?? "new"}`}
+            ticket={ticket}
+            canEdit
+          />
 
           <Card className="p-6 space-y-4">
             <h3 className="font-heading text-h6 font-bold text-ink">

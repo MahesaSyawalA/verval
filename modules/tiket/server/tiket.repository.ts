@@ -4,6 +4,7 @@ import { calculateKPIScore } from "@/lib/utils";
 import type { CreateTiketInput } from "../schemas/tiket.schema";
 import type {
   DosenOption,
+  RatingEkspektasiType,
   StatusTiketType,
   TicketFilterParams,
   TicketItem,
@@ -44,19 +45,23 @@ function mapTicketRecord(record: RawTicketRecord): TicketItem {
   ).size;
 
   const progresSubmisiCount =
-    record.status === "Tercapai"
-      ? record.kuantitas_ditugaskan
-      : Math.min(
-          record.kuantitas_ditugaskan,
-          uniqueSubmissions > 0
-            ? Math.max(uniqueSubmissions, record.isian_bukti.length > 0 ? 1 : 0)
-            : 0,
-        );
+    record.realisasi_kuantitas !== null && record.realisasi_kuantitas !== undefined
+      ? record.realisasi_kuantitas
+      : record.status === "Tercapai"
+        ? record.kuantitas_ditugaskan
+        : Math.min(
+            record.kuantitas_ditugaskan,
+            uniqueSubmissions > 0
+              ? Math.max(uniqueSubmissions, record.isian_bukti.length > 0 ? 1 : 0)
+              : 0,
+          );
 
   const progresPersen =
-    record.status === "Tercapai"
-      ? 100
-      : calculateKPIScore(progresSubmisiCount, record.kuantitas_ditugaskan);
+    record.realisasi_kuantitas !== null && record.realisasi_kuantitas !== undefined
+      ? calculateKPIScore(record.realisasi_kuantitas, record.kuantitas_ditugaskan)
+      : record.status === "Tercapai"
+        ? 100
+        : calculateKPIScore(progresSubmisiCount, record.kuantitas_ditugaskan);
 
   return {
     id: record.id,
@@ -70,6 +75,12 @@ function mapTicketRecord(record: RawTicketRecord): TicketItem {
     tahunTarget: record.master_target.tahun,
     kuantitasTargetTotal: record.master_target.kuantitas_total,
     kuantitasDitugaskan: record.kuantitas_ditugaskan,
+    realisasiKuantitas: record.realisasi_kuantitas ?? null,
+    ratingEkspektasi: record.rating_ekspektasi ?? null,
+    umpanBalikKaprodi: record.umpan_balik_kaprodi ?? null,
+    tanggalEvaluasi: record.tanggal_evaluasi
+      ? record.tanggal_evaluasi.toISOString()
+      : null,
     progresSubmisiCount,
     progresPersen,
     tenggatWaktu: record.tenggat_waktu.toISOString(),
@@ -398,6 +409,40 @@ export async function appendAttendanceBuktiToTargetT03(
       where: { id: record.id },
       data: {
         status: nextStatus,
+      },
+      include: TICKET_INCLUDE,
+    });
+  });
+
+  return mapTicketRecord(updated);
+}
+
+export async function saveTicketEvaluationRecord(
+  ticketId: string,
+  params: {
+    realisasiKuantitas: number;
+    ratingEkspektasi: RatingEkspektasiType;
+    umpanBalikKaprodi: string;
+    aktorId: string;
+    historyLabel: string;
+  },
+): Promise<TicketItem> {
+  const updated = await db.$transaction(async (tx) => {
+    await tx.riwayat_tiket.create({
+      data: {
+        tiket_id: ticketId,
+        status_riwayat: params.historyLabel.slice(0, 100),
+        aktor_id: params.aktorId,
+      },
+    });
+
+    return tx.tiket_penugasan.update({
+      where: { id: ticketId },
+      data: {
+        realisasi_kuantitas: params.realisasiKuantitas,
+        rating_ekspektasi: params.ratingEkspektasi,
+        umpan_balik_kaprodi: params.umpanBalikKaprodi,
+        tanggal_evaluasi: new Date(),
       },
       include: TICKET_INCLUDE,
     });

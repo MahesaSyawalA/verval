@@ -7,8 +7,10 @@ import {
 } from "@/modules/tiket";
 import {
   canTransitionTicketStatus,
+  computeRatingEkspektasi,
   createBatchTicketAssignments,
   createTicketAssignment,
+  evaluateTicketSkp,
   transitionTicketStatus,
   type TiketRepositoryDeps,
 } from "@/modules/tiket/server/tiket.service";
@@ -93,6 +95,31 @@ function createInMemoryTicketDeps(
       return updated;
     },
     saveBukti: async () => store[0],
+    saveEvaluation: async (ticketId, params) => {
+      const idx = store.findIndex((t) => t.id === ticketId);
+      const current = store[idx];
+      const updated: TicketItem = {
+        ...current,
+        realisasiKuantitas: params.realisasiKuantitas,
+        ratingEkspektasi: params.ratingEkspektasi,
+        umpanBalikKaprodi: params.umpanBalikKaprodi,
+        tanggalEvaluasi: new Date().toISOString(),
+        progresSubmisiCount: params.realisasiKuantitas,
+        riwayatTiket: [
+          ...current.riwayatTiket,
+          {
+            id: `rt-${current.riwayatTiket.length + 1}`,
+            statusRiwayat: params.historyLabel,
+            createdAt: new Date().toISOString(),
+            aktorId: params.aktorId,
+            aktorNama: "Kaprodi",
+            aktorRole: "Kaprodi",
+          },
+        ],
+      };
+      store[idx] = updated;
+      return updated;
+    },
   };
 }
 
@@ -231,5 +258,52 @@ describe("Tiket Penugasan & Status State Machine (Phase 04)", () => {
       code: "VALIDATION_ERROR",
       status: 400,
     });
+  });
+
+  it("evaluates SKP end-of-year achievement (12/15 -> Di Bawah Ekspektasi, 15/15 -> Sesuai, 18/15 -> Di Atas) and blocks Dosen", async () => {
+    expect(computeRatingEkspektasi(12, 15)).toBe("Di_Bawah_Ekspektasi");
+    expect(computeRatingEkspektasi(15, 15)).toBe("Sesuai_Ekspektasi");
+    expect(computeRatingEkspektasi(18, 15)).toBe("Di_Atas_Ekspektasi");
+
+    const deps = createInMemoryTicketDeps();
+    const ticket = await createTicketAssignment(
+      {
+        targetId: "target-iku-01",
+        dosenId: "dosen-hendri",
+        kuantitasDitugaskan: 15,
+        tenggatWaktu: "2026-12-31",
+        prioritas: "Normal",
+        isReminderActive: true,
+      },
+      "kaprodi-1",
+      deps,
+    );
+
+    await expect(
+      evaluateTicketSkp(
+        ticket.id,
+        {
+          realisasiKuantitas: 12,
+          umpanBalikKaprodi: "Capaian 12 dari 15 mahasiswa berprestasi.",
+        },
+        { id: "dosen-hendri", role: "Dosen" },
+        deps,
+      ),
+    ).rejects.toMatchObject({ code: "FORBIDDEN", status: 403 });
+
+    const evaluated = await evaluateTicketSkp(
+      ticket.id,
+      {
+        realisasiKuantitas: 12,
+        umpanBalikKaprodi:
+          "Kaprodi: capaian 12 dari 15 mahasiswa, perlu peningkatan pendampingan.",
+      },
+      { id: "kaprodi-1", role: "Kaprodi" },
+      deps,
+    );
+
+    expect(evaluated.realisasiKuantitas).toBe(12);
+    expect(evaluated.ratingEkspektasi).toBe("Di_Bawah_Ekspektasi");
+    expect(evaluated.umpanBalikKaprodi).toContain("12 dari 15");
   });
 });

@@ -4,14 +4,17 @@ import { createEventNotifikasi } from "@/modules/notifikasi/server/notifikasi.se
 import type {
   CreateBatchTiketInput,
   CreateTiketInput,
+  EvaluateTiketInput,
   SubmitBuktiInput,
   VerifyTiketInput,
 } from "../schemas/tiket.schema";
-import type {
-  DosenOption,
-  StatusTiketType,
-  TicketFilterParams,
-  TicketItem,
+import {
+  RATING_EKSPEKTASI_META,
+  type DosenOption,
+  type RatingEkspektasiType,
+  type StatusTiketType,
+  type TicketFilterParams,
+  type TicketItem,
 } from "../types";
 import {
   appendAttendanceBuktiToTargetT03,
@@ -22,6 +25,7 @@ import {
   generateNextTicketCode,
   insertTicketRecord,
   saveTicketBuktiAndStatus,
+  saveTicketEvaluationRecord,
   updateTicketStatusWithHistory,
 } from "./tiket.repository";
 
@@ -60,6 +64,7 @@ export interface TiketRepositoryDeps {
   insert: typeof insertTicketRecord;
   updateStatus: typeof updateTicketStatusWithHistory;
   saveBukti: typeof saveTicketBuktiAndStatus;
+  saveEvaluation?: typeof saveTicketEvaluationRecord;
   appendAttendanceT03?: typeof appendAttendanceBuktiToTargetT03;
   notifyEvent?: typeof createEventNotifikasi;
   generateCode?: typeof generateNextTicketCode;
@@ -73,10 +78,26 @@ const defaultDeps: TiketRepositoryDeps = {
   insert: insertTicketRecord,
   updateStatus: updateTicketStatusWithHistory,
   saveBukti: saveTicketBuktiAndStatus,
+  saveEvaluation: saveTicketEvaluationRecord,
   appendAttendanceT03: appendAttendanceBuktiToTargetT03,
   notifyEvent: createEventNotifikasi,
   generateCode: generateNextTicketCode,
 };
+
+/**
+ * Menghitung rekomendasi Rating Hasil Kerja SKP berdasarkan perbandingan Realisasi vs Target:
+ * - Realisasi < Target -> Di Bawah Ekspektasi (1)
+ * - Realisasi === Target -> Sesuai Ekspektasi (2)
+ * - Realisasi > Target -> Di Atas Ekspektasi (3)
+ */
+export function computeRatingEkspektasi(
+  realisasi: number,
+  target: number,
+): RatingEkspektasiType {
+  if (realisasi < target) return "Di_Bawah_Ekspektasi";
+  if (realisasi > target) return "Di_Atas_Ekspektasi";
+  return "Sesuai_Ekspektasi";
+}
 
 export async function listTicketsForUser(
   actor: { id: string; role: UserRole },
@@ -338,4 +359,57 @@ export async function recordMeetingAttendanceForTargetT03(
 ): Promise<TicketItem | null> {
   if (!deps.appendAttendanceT03) return null;
   return deps.appendAttendanceT03(dosenId, judulRapat);
+}
+
+/**
+ * Evaluasi Akhir Tahun SKP (Realisasi Kuantitas vs Target, Rating Ekspektasi, & Umpan Balik Kaprodi).
+ * Hanya Kaprodi/Admin yang dapat menyimpan evaluasi akhir tahun.
+ */
+export async function evaluateTicketSkp(
+  ticketId: string,
+  input: EvaluateTiketInput,
+  actor: { id: string; role: UserRole },
+  deps: TiketRepositoryDeps = defaultDeps,
+): Promise<TicketItem> {
+  if (!isPrivilegedRole(actor.role)) {
+    throw new AppError(
+      "FORBIDDEN",
+      "Hanya Kaprodi atau Admin yang dapat melakukan evaluasi akhir tahun SKP.",
+      403,
+    );
+  }
+
+  const ticket = await getTicketDetailForUser(ticketId, actor, deps);
+  const ratingEkspektasi =
+    input.ratingEkspektasi ??
+    computeRatingEkspektasi(
+      input.realisasiKuantitas,
+      ticket.kuantitasDitugaskan,
+    );
+  const ratingMeta = RATING_EKSPEKTASI_META[ratingEkspektasi];
+  const historyLabel = `Evaluasi SKP: ${input.realisasiKuantitas}/${ticket.kuantitasDitugaskan} (${ratingMeta.label})`;
+
+  const saveFn = deps.saveEvaluation ?? saveTicketEvaluationRecord;
+  const updated = await saveFn(ticketId, {
+    realisasiKuantitas: input.realisasiKuantitas,
+    ratingEkspektasi,
+    umpanBalikKaprodi: input.umpanBalikKaprodi,
+    aktorId: actor.id,
+    historyLabel,
+  });
+
+  if (deps.notifyEvent) {
+    try {
+      await deps.notifyEvent({
+        userId: updated.dosenId,
+        tipeNotifikasi: "TIKET_DISETUJUI",
+        judulNotifikasi: "Evaluasi SKP tersedia",
+        pesan: `Evaluasi ${updated.kodeTiket} (${updated.namaTarget}): Realisasi ${input.realisasiKuantitas}/${updated.kuantitasDitugaskan} — ${ratingMeta.label}.`,
+      });
+    } catch {
+      // Non-fatal notification failure
+    }
+  }
+
+  return updated;
 }

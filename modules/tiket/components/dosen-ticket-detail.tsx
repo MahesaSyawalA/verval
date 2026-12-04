@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Button, Card, ErrorState, Skeleton, StatusChip } from "@/components/ui";
 import { getInitials } from "@/lib/utils";
 import { useSubmitBukti, useTicketDetail } from "../hooks/use-tickets";
+import { EvaluasiSkpCard } from "./evaluasi-skp-card";
 import { UploadBuktiModal } from "./upload-bukti-modal";
 
 export interface DosenTicketDetailProps {
@@ -331,6 +332,8 @@ export function DosenTicketDetail({
               </div>
             )}
           </Card>
+
+          <EvaluasiSkpCard ticket={ticket} canEdit={false} />
 
           <Card className="p-6 space-y-4">
             <h3 className="font-heading text-h6 font-bold text-ink">

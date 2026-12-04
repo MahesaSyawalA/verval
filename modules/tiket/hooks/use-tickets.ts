@@ -5,6 +5,7 @@ import { TARGETS_QUERY_KEY } from "@/modules/target";
 import {
   createBatchTicketsApi,
   createTicketApi,
+  evaluateTicketApi,
   fetchTicketByIdApi,
   fetchTicketsApi,
   submitTicketBuktiApi,
@@ -13,6 +14,7 @@ import {
 import type {
   CreateBatchTiketInput,
   CreateTiketInput,
+  EvaluateTiketInput,
   SubmitBuktiInput,
   VerifyTiketInput,
 } from "../schemas/tiket.schema";
@@ -79,6 +81,18 @@ export function useVerifyTicket(ticketId: string) {
 
   return useMutation({
     mutationFn: (input: VerifyTiketInput) => verifyTicketApi(ticketId, input),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: TICKETS_QUERY_KEY });
+    },
+  });
+}
+
+export function useEvaluateTicket(ticketId: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (input: EvaluateTiketInput) =>
+      evaluateTicketApi(ticketId, input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: TICKETS_QUERY_KEY });
     },

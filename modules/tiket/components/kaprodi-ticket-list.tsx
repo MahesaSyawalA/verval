@@ -17,7 +17,11 @@ import {
 import { cn, getInitials } from "@/lib/utils";
 import { useTargets } from "@/modules/target";
 import { useTickets } from "../hooks/use-tickets";
-import { STATUS_TIKET_VALUES, type StatusTiketType } from "../types";
+import {
+  RATING_EKSPEKTASI_META,
+  STATUS_TIKET_VALUES,
+  type StatusTiketType,
+} from "../types";
 import { CreateTicketModal } from "./create-ticket-modal";
 import { TicketStatusWithSteps } from "./ticket-status-steps";
 
@@ -287,7 +291,23 @@ export function KaprodiTicketList({ userFullName }: KaprodiTicketListProps) {
                       </td>
 
                       <td className="px-4 py-4">
-                        <TicketStatusWithSteps status={t.status} />
+                        <div className="space-y-1.5">
+                          <TicketStatusWithSteps status={t.status} />
+                          {t.ratingEkspektasi && (
+                            <span
+                              className={cn(
+                                "inline-flex rounded-full px-2.5 py-0.5 text-[10px] font-bold",
+                                t.ratingEkspektasi === "Di_Bawah_Ekspektasi"
+                                  ? "bg-danger-bg text-danger-ink"
+                                  : t.ratingEkspektasi === "Di_Atas_Ekspektasi"
+                                    ? "bg-primary-50 text-brand"
+                                    : "bg-success-bg text-success-ink",
+                              )}
+                            >
+                              SKP: {RATING_EKSPEKTASI_META[t.ratingEkspektasi].label}
+                            </span>
+                          )}
+                        </div>
                       </td>
 
                       <td className="px-4 py-4 text-body-sm font-medium text-ink">

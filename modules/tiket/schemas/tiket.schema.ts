@@ -1,5 +1,9 @@
 import { z } from "zod";
-import { PRIORITAS_TIKET_VALUES, STATUS_TIKET_VALUES } from "../types";
+import {
+  PRIORITAS_TIKET_VALUES,
+  RATING_EKSPEKTASI_VALUES,
+  STATUS_TIKET_VALUES,
+} from "../types";
 
 export const createTiketSchema = z.object({
   targetId: z.string().trim().min(1, "Master target wajib dipilih."),
@@ -76,8 +80,22 @@ export const createBatchTiketSchema = z.object({
   catatanKaprodi: z.string().trim().optional(),
 });
 
+export const evaluateTiketSchema = z.object({
+  realisasiKuantitas: z.coerce
+    .number()
+    .int("Realisasi kuantitas harus bilangan bulat.")
+    .min(0, "Realisasi kuantitas minimal 0."),
+  ratingEkspektasi: z.enum(RATING_EKSPEKTASI_VALUES).optional(),
+  umpanBalikKaprodi: z
+    .string()
+    .trim()
+    .min(5, "Umpan balik berkelanjutan Kaprodi minimal 5 karakter.")
+    .max(2000, "Umpan balik maksimal 2000 karakter."),
+});
+
 export type CreateTiketInput = z.infer<typeof createTiketSchema>;
 export type CreateBatchTiketInput = z.infer<typeof createBatchTiketSchema>;
 export type StatusTransitionInput = z.infer<typeof statusTransitionSchema>;
 export type SubmitBuktiInput = z.infer<typeof submitBuktiSchema>;
 export type VerifyTiketInput = z.infer<typeof verifyTiketSchema>;
+export type EvaluateTiketInput = z.infer<typeof evaluateTiketSchema>;

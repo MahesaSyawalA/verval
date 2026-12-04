@@ -3,6 +3,7 @@ import { uploadStoredFile } from "@/lib/upload-client";
 import type {
   CreateBatchTiketInput,
   CreateTiketInput,
+  EvaluateTiketInput,
   SubmitBuktiInput,
   VerifyTiketInput,
 } from "./schemas/tiket.schema";
@@ -69,6 +70,16 @@ export async function verifyTicketApi(
 ): Promise<{ data: TicketItem }> {
   return apiFetch<{ data: TicketItem }>(`/api/tiket/${id}/verifikasi`, {
     method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export async function evaluateTicketApi(
+  id: string,
+  input: EvaluateTiketInput,
+): Promise<{ data: TicketItem }> {
+  return apiFetch<{ data: TicketItem }>(`/api/tiket/${id}/evaluasi`, {
+    method: "PUT",
     body: JSON.stringify(input),
   });
 }

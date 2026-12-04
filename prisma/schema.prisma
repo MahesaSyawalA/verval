@@ -54,6 +54,12 @@ enum StatusTiket {
   Ditolak
 }
 
+enum RatingEkspektasi {
+  Di_Bawah_Ekspektasi @map("Di Bawah Ekspektasi")
+  Sesuai_Ekspektasi   @map("Sesuai Ekspektasi")
+  Di_Atas_Ekspektasi  @map("Di Atas Ekspektasi")
+}
+
 enum FormatRapat {
   Luring
   Daring
@@ -141,17 +147,21 @@ model format_bukti {
 }
 
 model tiket_penugasan {
-  id                   String         @id @default(uuid()) @db.Char(36)
-  target_id            String         @db.Char(36)
-  kode_tiket           String         @unique @db.VarChar(50)
+  id                   String            @id @default(uuid()) @db.Char(36)
+  target_id            String            @db.Char(36)
+  kode_tiket           String            @unique @db.VarChar(50)
   kuantitas_ditugaskan Int
-  tenggat_waktu        DateTime       @db.Date
-  prioritas            PrioritasTiket @default(Normal)
-  is_reminder_active   Boolean        @default(true)
-  status               StatusTiket    @default(Ditugaskan)
-  catatan_kaprodi      String?        @db.Text
-  tanggal_dibuat       DateTime       @default(now())
-  dosen_id             String         @db.Char(36)
+  realisasi_kuantitas  Int?
+  rating_ekspektasi    RatingEkspektasi?
+  umpan_balik_kaprodi  String?           @db.Text
+  tanggal_evaluasi     DateTime?
+  tenggat_waktu        DateTime          @db.Date
+  prioritas            PrioritasTiket    @default(Normal)
+  is_reminder_active   Boolean           @default(true)
+  status               StatusTiket       @default(Ditugaskan)
+  catatan_kaprodi      String?           @db.Text
+  tanggal_dibuat       DateTime          @default(now())
+  dosen_id             String            @db.Char(36)
 
   master_target master_target   @relation(fields: [target_id], references: [id], onDelete: Restrict)
   dosen         users           @relation(fields: [dosen_id], references: [id], onDelete: Restrict)
