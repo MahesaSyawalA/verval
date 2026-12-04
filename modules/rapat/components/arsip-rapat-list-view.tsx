@@ -12,6 +12,7 @@ import {
   StatusChip,
   UangBadge,
 } from "@/components/ui";
+import { useDebounce } from "@/lib/use-debounce";
 import { cn } from "@/lib/utils";
 import { useRapatList } from "../hooks/use-rapat";
 
@@ -28,6 +29,7 @@ function formatShortDate(isoDate: string): string {
 export function ArsipRapatListView() {
   const { data, isLoading, isError, error, refetch } = useRapatList();
   const [search, setSearch] = useState("");
+  const debouncedSearch = useDebounce(search, 250);
   const [monthFilter, setMonthFilter] = useState("ALL");
   const [completenessFilter, setCompletenessFilter] = useState<
     "ALL" | "COMPLETE" | "INCOMPLETE"
@@ -58,15 +60,15 @@ export function ArsipRapatListView() {
         const ym = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
         if (ym !== monthFilter) return false;
       }
-      if (search.trim()) {
-        const q = search.trim().toLowerCase();
+      if (debouncedSearch.trim()) {
+        const q = debouncedSearch.trim().toLowerCase();
         const matchTitle = r.judulRapat.toLowerCase().includes(q);
         const matchNotulis = r.notulisNama.toLowerCase().includes(q);
         if (!matchTitle && !matchNotulis) return false;
       }
       return true;
     });
-  }, [allRapat, completenessFilter, monthFilter, search]);
+  }, [allRapat, completenessFilter, monthFilter, debouncedSearch]);
 
   if (isLoading) {
     return (

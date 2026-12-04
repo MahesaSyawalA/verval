@@ -14,6 +14,7 @@ import {
   TablePagination,
   usePagination,
 } from "@/components/ui";
+import { useDebounce } from "@/lib/use-debounce";
 import { cn, getInitials } from "@/lib/utils";
 import { useTickets } from "../hooks/use-tickets";
 import { formatTargetQuantity, isAccumulativeSatuan } from "../satuan";
@@ -49,6 +50,7 @@ function formatShortDate(isoDate: string): string {
 export function DosenTicketList({ userFullName }: DosenTicketListProps) {
   const [activeTab, setActiveTab] = useState<"ALL" | StatusTiketType>("ALL");
   const [search, setSearch] = useState<string>("");
+  const debouncedSearch = useDebounce(search, 250);
 
   const { data, isLoading, isError, error, refetch } = useTickets();
   const allTickets = useMemo(() => data?.data ?? [], [data?.data]);
@@ -75,8 +77,8 @@ export function DosenTicketList({ userFullName }: DosenTicketListProps) {
   const filteredTickets = useMemo(() => {
     return allTickets.filter((t) => {
       if (activeTab !== "ALL" && t.status !== activeTab) return false;
-      if (search.trim()) {
-        const q = search.trim().toLowerCase();
+      if (debouncedSearch.trim()) {
+        const q = debouncedSearch.trim().toLowerCase();
         return (
           t.kodeTiket.toLowerCase().includes(q) ||
           t.namaTarget.toLowerCase().includes(q) ||
@@ -85,7 +87,7 @@ export function DosenTicketList({ userFullName }: DosenTicketListProps) {
       }
       return true;
     });
-  }, [allTickets, activeTab, search]);
+  }, [allTickets, activeTab, debouncedSearch]);
 
   const pagination = usePagination(filteredTickets);
 

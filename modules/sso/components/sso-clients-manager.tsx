@@ -25,6 +25,7 @@ import {
 } from "@/components/ui";
 import { ROLE_METADATA, ROLES, type UserRole } from "@/config/roles";
 import { AppError, apiFetch } from "@/lib/http";
+import { useDebounce } from "@/lib/use-debounce";
 import { getGreetingName } from "@/lib/utils";
 import type { SsoClientAdminItem, SsoClientSecretPayload } from "../types";
 
@@ -95,6 +96,7 @@ export function SsoClientsManager({
 }: SsoClientsManagerProps) {
   const [clients, setClients] = useState<SsoClientAdminItem[]>(initialClients);
   const [search, setSearch] = useState("");
+  const debouncedSearch = useDebounce(search, 250);
   const [pageError, setPageError] = useState<string | null>(null);
   const [pageSuccess, setPageSuccess] = useState<string | null>(null);
 
@@ -120,14 +122,14 @@ export function SsoClientsManager({
   }, [clients]);
 
   const filteredClients = useMemo(() => {
-    const q = search.trim().toLowerCase();
+    const q = debouncedSearch.trim().toLowerCase();
     if (!q) return clients;
     return clients.filter(
       (c) =>
         c.name.toLowerCase().includes(q) ||
         c.clientId.toLowerCase().includes(q),
     );
-  }, [clients, search]);
+  }, [clients, debouncedSearch]);
 
   function openCreateModal() {
     setEditingClient(null);

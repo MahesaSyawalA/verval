@@ -14,6 +14,7 @@ import {
   TablePagination,
   usePagination,
 } from "@/components/ui";
+import { useDebounce } from "@/lib/use-debounce";
 import { cn, getInitials } from "@/lib/utils";
 import { useTargets } from "@/modules/target";
 import { useEvaluasiPerilakuSkp, useTickets } from "../hooks/use-tickets";
@@ -53,6 +54,7 @@ export function KaprodiTicketList({ userFullName }: KaprodiTicketListProps) {
   const [activeTab, setActiveTab] = useState<"ALL" | StatusTiketType>("ALL");
   const [dosenFilter, setDosenFilter] = useState<string>("ALL");
   const [search, setSearch] = useState<string>("");
+  const debouncedSearch = useDebounce(search, 250);
   const [createOpen, setCreateOpen] = useState(false);
   const [perilakuModalMode, setPerilakuModalMode] = useState<
     null | "openPdfAfterSave" | "editOnly"
@@ -62,7 +64,10 @@ export function KaprodiTicketList({ userFullName }: KaprodiTicketListProps) {
   const { data: targets = [], isLoading: isLoadingTargets } = useTargets();
 
   const allTickets = useMemo(() => data?.data ?? [], [data?.data]);
-  const dosenOptions = data?.dosenOptions ?? [];
+  const dosenOptions = useMemo(
+    () => data?.dosenOptions ?? [],
+    [data?.dosenOptions],
+  );
 
   const selectedDosen = useMemo(
     () => dosenOptions.find((d) => d.id === dosenFilter) ?? null,
@@ -108,8 +113,8 @@ export function KaprodiTicketList({ userFullName }: KaprodiTicketListProps) {
     return allTickets.filter((t) => {
       if (activeTab !== "ALL" && t.status !== activeTab) return false;
       if (dosenFilter !== "ALL" && t.dosenId !== dosenFilter) return false;
-      if (search.trim()) {
-        const q = search.trim().toLowerCase();
+      if (debouncedSearch.trim()) {
+        const q = debouncedSearch.trim().toLowerCase();
         const matches =
           t.kodeTiket.toLowerCase().includes(q) ||
           t.namaTarget.toLowerCase().includes(q) ||
@@ -119,7 +124,7 @@ export function KaprodiTicketList({ userFullName }: KaprodiTicketListProps) {
       }
       return true;
     });
-  }, [allTickets, activeTab, dosenFilter, search]);
+  }, [allTickets, activeTab, dosenFilter, debouncedSearch]);
 
   const pagination = usePagination(filteredTickets);
 
