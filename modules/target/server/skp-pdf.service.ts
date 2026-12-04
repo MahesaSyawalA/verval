@@ -36,6 +36,7 @@ export const OFFICIAL_SKP_SIGNER = {
 interface StyledLine {
   text: string;
   bold?: boolean;
+  italic?: boolean;
   indentX?: number;
   isSpacer?: boolean;
 }
@@ -200,7 +201,7 @@ function drawStyledTableRow(
   rowHeight: number,
   colWidths: number[],
   cells: Array<{ lines: StyledLine[]; align?: "left" | "center" }>,
-  fonts: { regular: PDFFont; bold: PDFFont },
+  fonts: { regular: PDFFont; bold: PDFFont; italic?: PDFFont },
   fontSize: number,
   lineHeight: number,
   spacerHeight = 6,
@@ -230,7 +231,11 @@ function drawStyledTableRow(
           textY -= spacerHeight;
           continue;
         }
-        const activeFont = line.bold ? fonts.bold : fonts.regular;
+        const activeFont = line.bold
+          ? fonts.bold
+          : line.italic && fonts.italic
+            ? fonts.italic
+            : fonts.regular;
         const textW = activeFont.widthOfTextAtSize(line.text, fontSize);
         const drawX =
           cell.align === "center"
@@ -507,6 +512,99 @@ function formatRatingCell(rating: EvaluasiSkpTicketRow["ratingEkspektasi"]): {
   return { label: "BELUM DINILAI", score: "-" };
 }
 
+/**
+ * Tabel Identitas 6 Kolom (NO | LABEL | NILAI | NO | LABEL | NILAI) sesuai sampel resmi SKP.
+ */
+function drawSkpIdentityTable(
+  page: PDFPage,
+  startY: number,
+  dosen: EvaluasiSkpDosenData["dosen"],
+  fonts: { regular: PDFFont; bold: PDFFont; italic?: PDFFont },
+): number {
+  const halfW = CONTENT_W / 2;
+  const noW = 24;
+  const labelW = 118;
+  const valW = halfW - noW - labelW;
+
+  let y = drawStyledTableRow(
+    page,
+    startY,
+    19,
+    [noW, halfW - noW, noW, halfW - noW],
+    [
+      { lines: [{ text: "NO", bold: true }], align: "center" },
+      { lines: [{ text: "PEGAWAI YANG DINILAI", bold: true }], align: "center" },
+      { lines: [{ text: "NO", bold: true }], align: "center" },
+      {
+        lines: [{ text: "PEJABAT PENILAI KINERJA", bold: true }],
+        align: "center",
+      },
+    ],
+    fonts,
+    8.8,
+    11,
+    4,
+    5,
+    SECTION_BG,
+  );
+
+  const rows: Array<[string, string, string, string]> = [
+    ["1", "NAMA", dosen.namaLengkap, OFFICIAL_SKP_SIGNER.namaLengkap],
+    ["2", "NIP", dosen.nip, OFFICIAL_SKP_SIGNER.nip],
+    [
+      "3",
+      "PANGKAT/ GOL. RUANG",
+      dosen.pangkatGolongan || "-",
+      OFFICIAL_SKP_SIGNER.pangkatGolongan,
+    ],
+    ["4", "JABATAN", dosen.jabatan || dosen.role, OFFICIAL_SKP_SIGNER.jabatan],
+    ["5", "UNIT KERJA", OFFICIAL_SKP_SIGNER.unitKerja, OFFICIAL_SKP_SIGNER.unitKerja],
+  ];
+
+  const fontSize = 8.6;
+  const lineH = 11;
+
+  for (const [num, label, leftVal, rightVal] of rows) {
+    const leftLines = wrapSingleParagraph(
+      toWinAnsiSafe(leftVal),
+      fonts.regular,
+      fontSize,
+      valW - 14,
+    ).map((text) => ({ text }));
+    const rightLines = wrapSingleParagraph(
+      toWinAnsiSafe(rightVal),
+      fonts.regular,
+      fontSize,
+      valW - 14,
+    ).map((text) => ({ text }));
+
+    const maxLines = Math.max(1, leftLines.length, rightLines.length);
+    const rowH = Math.max(17, maxLines * lineH + 7);
+
+    y = drawStyledTableRow(
+      page,
+      y,
+      rowH,
+      [noW, labelW, valW, noW, labelW, valW],
+      [
+        { lines: [{ text: num }], align: "center" },
+        { lines: [{ text: label }] },
+        { lines: leftLines },
+        { lines: [{ text: num }], align: "center" },
+        { lines: [{ text: label }] },
+        { lines: rightLines },
+      ],
+      fonts,
+      fontSize,
+      lineH,
+      4,
+      4,
+    );
+  }
+
+  return y;
+}
+
 export async function generateEvaluasiSkpPdf(
   data: EvaluasiSkpDosenData,
 ): Promise<Uint8Array> {
@@ -538,71 +636,8 @@ export async function generateEvaluasiSkpPdf(
   });
   y -= 6;
 
-  // Identitas 2 Kolom (Pegawai yang Dinilai vs Pejabat Penilai Kinerja)
-  const halfW = CONTENT_W / 2;
-  y = drawStyledTableRow(
-    page,
-    y,
-    20,
-    [halfW, halfW],
-    [
-      {
-        lines: [{ text: "PEGAWAI YANG DINILAI", bold: true }],
-        align: "center",
-      },
-      {
-        lines: [{ text: "PEJABAT PENILAI KINERJA", bold: true }],
-        align: "center",
-      },
-    ],
-    fonts,
-    9,
-    11,
-    5,
-    6,
-    SECTION_BG,
-  );
-
-  const identityPairs: Array<[string, string]> = [
-    [
-      `Nama               : ${data.dosen.namaLengkap}`,
-      `Nama               : ${OFFICIAL_SKP_SIGNER.namaLengkap}`,
-    ],
-    [
-      `NIP                : ${data.dosen.nip}`,
-      `NIP                : ${OFFICIAL_SKP_SIGNER.nip}`,
-    ],
-    [
-      `Pangkat/Gol. Ruang : ${data.dosen.pangkatGolongan || "-"}`,
-      `Pangkat/Gol. Ruang : ${OFFICIAL_SKP_SIGNER.pangkatGolongan}`,
-    ],
-    [
-      `Jabatan            : ${data.dosen.jabatan || data.dosen.role}`,
-      `Jabatan            : ${OFFICIAL_SKP_SIGNER.jabatan}`,
-    ],
-    [
-      `Unit Kerja         : ${OFFICIAL_SKP_SIGNER.unitKerja}`,
-      `Unit Kerja         : ${OFFICIAL_SKP_SIGNER.unitKerja}`,
-    ],
-  ];
-
-  for (const [leftText, rightText] of identityPairs) {
-    y = drawStyledTableRow(
-      page,
-      y,
-      18,
-      [halfW, halfW],
-      [
-        { lines: [{ text: toWinAnsiSafe(leftText) }] },
-        { lines: [{ text: toWinAnsiSafe(rightText) }] },
-      ],
-      fonts,
-      9,
-      11,
-      5,
-      5,
-    );
-  }
+  // Identitas 6 Kolom (Pegawai yang Dinilai vs Pejabat Penilai Kinerja)
+  y = drawSkpIdentityTable(page, y, data.dosen, fonts);
 
   y -= 10;
 
@@ -1083,7 +1118,8 @@ export async function generateRencanaSkpPdf(
   const pdfDoc = await PDFDocument.create();
   const regular = await pdfDoc.embedFont(StandardFonts.TimesRoman);
   const bold = await pdfDoc.embedFont(StandardFonts.TimesRomanBold);
-  const fonts = { regular, bold };
+  const italic = await pdfDoc.embedFont(StandardFonts.TimesRomanItalic);
+  const fonts = { regular, bold, italic };
 
   let page = pdfDoc.addPage([A4_LANDSCAPE_W, A4_LANDSCAPE_H]);
   let y = A4_LANDSCAPE_H - MARGIN_TOP;
@@ -1134,67 +1170,8 @@ export async function generateRencanaSkpPdf(
     HEADER_BG,
   );
 
-  // Identitas 2 Kolom
-  y = drawStyledTableRow(
-    page,
-    y,
-    19,
-    [halfW, halfW],
-    [
-      { lines: [{ text: "PEGAWAI YANG DINILAI", bold: true }], align: "center" },
-      {
-        lines: [{ text: "PEJABAT PENILAI KINERJA", bold: true }],
-        align: "center",
-      },
-    ],
-    fonts,
-    9,
-    11,
-    4,
-    5,
-    SECTION_BG,
-  );
-
-  const identityPairs: Array<[string, string]> = [
-    [
-      `Nama               : ${data.dosen.namaLengkap}`,
-      `Nama               : ${OFFICIAL_SKP_SIGNER.namaLengkap}`,
-    ],
-    [
-      `NIP                : ${data.dosen.nip}`,
-      `NIP                : ${OFFICIAL_SKP_SIGNER.nip}`,
-    ],
-    [
-      `Pangkat/Gol. Ruang : ${data.dosen.pangkatGolongan || "-"}`,
-      `Pangkat/Gol. Ruang : ${OFFICIAL_SKP_SIGNER.pangkatGolongan}`,
-    ],
-    [
-      `Jabatan            : ${data.dosen.jabatan || data.dosen.role}`,
-      `Jabatan            : ${OFFICIAL_SKP_SIGNER.jabatan}`,
-    ],
-    [
-      `Unit Kerja         : ${OFFICIAL_SKP_SIGNER.unitKerja}`,
-      `Unit Kerja         : ${OFFICIAL_SKP_SIGNER.unitKerja}`,
-    ],
-  ];
-
-  for (const [leftText, rightText] of identityPairs) {
-    y = drawStyledTableRow(
-      page,
-      y,
-      17,
-      [halfW, halfW],
-      [
-        { lines: [{ text: toWinAnsiSafe(leftText) }] },
-        { lines: [{ text: toWinAnsiSafe(rightText) }] },
-      ],
-      fonts,
-      8.8,
-      11,
-      4,
-      4,
-    );
-  }
+  // Identitas 6 Kolom (Pegawai yang Dinilai vs Pejabat Penilai Kinerja)
+  y = drawSkpIdentityTable(page, y, data.dosen, fonts);
 
   // Seksi HASIL KERJA
   y = drawStyledTableRow(
@@ -1261,16 +1238,22 @@ export async function generateRencanaSkpPdf(
     }
 
     items.forEach((tk, idx) => {
+      // Baris 1: Nomor & Judul Hasil Kerja (tanpa prefix kategori [IKU]/[IKK], satu baris dengan nomor)
+      const titleLines: StyledLine[] = wrapSingleParagraph(
+        toWinAnsiSafe(tk.namaTarget),
+        italic,
+        fontSize,
+        colDescW - 16,
+      ).map((text) => ({ text, italic: true }));
+      const titleRowH = Math.max(
+        20,
+        computeCellHeight(titleLines, lineH, spacerH) + 10,
+      );
+
+      // Baris 2: Ukuran keberhasilan / Indikator Kinerja Individu & Target
       const detailLines: StyledLine[] = [
-        ...wrapSingleParagraph(
-          `[${tk.kategori}] ${toWinAnsiSafe(tk.namaTarget)}`,
-          bold,
-          fontSize,
-          colDescW - 16,
-        ).map((text) => ({ text, bold: true })),
-        { text: "", isSpacer: true },
         {
-          text: "Ukuran Keberhasilan / Indikator Kinerja Individu:",
+          text: "Ukuran keberhasilan / Indikator Kinerja Individu, Target:",
           bold: true,
         },
         ...wrapPlainLines(
@@ -1304,19 +1287,41 @@ export async function generateRencanaSkpPdf(
         ...wrapPlainLines(dosenTargetText, regular, fontSize, colDescW - 16),
       );
 
-      const contentH = computeCellHeight(detailLines, lineH, spacerH);
-      const rowH = Math.max(36, contentH + padY * 2);
-      ensurePage(rowH);
+      const detailRowH = Math.max(
+        30,
+        computeCellHeight(detailLines, lineH, spacerH) + padY * 2,
+      );
+
+      // Jaga agar baris judul & detail tidak terpisah di halaman berbeda bila muat
+      if (titleRowH + detailRowH < A4_LANDSCAPE_H - MARGIN_TOP - MARGIN_BOTTOM) {
+        ensurePage(titleRowH + detailRowH);
+      } else {
+        ensurePage(titleRowH);
+      }
 
       y = drawStyledTableRow(
         page,
         y,
-        rowH,
+        titleRowH,
         [colNoW, colDescW],
         [
-          { lines: [{ text: String(idx + 1), bold: true }], align: "center" },
-          { lines: detailLines },
+          { lines: [{ text: String(idx + 1) }], align: "center" },
+          { lines: titleLines },
         ],
+        fonts,
+        fontSize,
+        lineH,
+        spacerH,
+        5,
+      );
+
+      ensurePage(detailRowH);
+      y = drawStyledTableRow(
+        page,
+        y,
+        detailRowH,
+        [colNoW, colDescW],
+        [{ lines: [] }, { lines: detailLines }],
         fonts,
         fontSize,
         lineH,
