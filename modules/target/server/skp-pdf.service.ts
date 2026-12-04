@@ -962,3 +962,543 @@ export async function generateEvaluasiSkpPdf(
 
   return pdfDoc.save();
 }
+
+/* ========================================================================== */
+/* 3. Generator PDF Rencana SKP Dosen (A4 Landscape — sesuai sampel 2026)     */
+/* ========================================================================== */
+
+const BERAKHLAK_ITEMS: Array<{
+  aspek: string;
+  butir: string[];
+  ekspektasi: string;
+}> = [
+  {
+    aspek: "Berorientasi pelayanan",
+    butir: [
+      "- Memahami dan memenuhi kebutuhan masyarakat",
+      "- Ramah, cekatan, solutif, dan dapat diandalkan",
+      "- Melakukan perbaikan tiada henti",
+    ],
+    ekspektasi:
+      "Dosen dapat berorientasi pelayanan dengan bersikap ramah, cekatan, solutif, dan dapat diandalkan.",
+  },
+  {
+    aspek: "Akuntabel",
+    butir: [
+      "- Melaksanakan tugas dengan jujur, bertanggung jawab, cermat, disiplin, dan berintegritas tinggi",
+      "- Menggunakan kekayaan dan barang milik negara secara bertanggung jawab, efektif, dan efisien",
+      "- Tidak menyalahgunakan kewenangan jabatan",
+    ],
+    ekspektasi:
+      "Dosen dapat berperilaku Akuntabel dengan melaksanakan tugas penuh tanggung jawab, jujur, dan cermat.",
+  },
+  {
+    aspek: "Kompeten",
+    butir: [
+      "- Meningkatkan kompetensi diri untuk menjawab tantangan yang selalu berubah",
+      "- Membantu orang lain belajar",
+      "- Melaksanakan tugas dengan kualitas terbaik",
+    ],
+    ekspektasi:
+      "Dosen dapat berperilaku kompeten dengan mampu meningkatkan kompetensi diri untuk menjawab tantangan yang selalu berubah.",
+  },
+  {
+    aspek: "Harmonis",
+    butir: [
+      "- Menghargai setiap orang apapun latar belakangnya",
+      "- Suka menolong orang lain",
+      "- Membangun lingkungan kerja yang kondusif",
+    ],
+    ekspektasi:
+      "Dosen berperilaku Harmonis dengan menghargai setiap orang apapun latar belakangnya.",
+  },
+  {
+    aspek: "Loyal",
+    butir: [
+      "- Memegang teguh ideologi Pancasila, UUD 1945, setia pada NKRI serta pemerintahan yang sah",
+      "- Menjaga nama baik sesama ASN, Pimpinan, Instansi, dan Negara",
+      "- Menjaga rahasia jabatan dan negara",
+    ],
+    ekspektasi:
+      "Dosen berperilaku Loyal dengan menjaga nama baik sesama ASN, Pimpinan, Instansi, dan Negara.",
+  },
+  {
+    aspek: "Adaptif",
+    butir: [
+      "- Cepat menyesuaikan diri menghadapi perubahan",
+      "- Terus berinovasi dan mengembangkan kreativitas",
+      "- Bertindak proaktif",
+    ],
+    ekspektasi: "Dosen berperilaku Adaptif selalu bertindak proaktif.",
+  },
+  {
+    aspek: "Kolaboratif",
+    butir: [
+      "- Memberi kesempatan kepada berbagai pihak untuk berkontribusi",
+      "- Terbuka dalam bekerja sama untuk menghasilkan nilai tambah",
+      "- Menggerakkan pemanfaatan berbagai sumberdaya untuk tujuan bersama",
+    ],
+    ekspektasi:
+      "Dosen berperilaku Kolaboratif dengan memberi kesempatan kepada berbagai pihak untuk berkontribusi positif.",
+  },
+];
+
+const LAMPIRAN_SKP_SECTIONS = [
+  {
+    title: "DUKUNGAN SUMBER DAYA (pegawai, sarpras, anggaran, metode)",
+    items: [
+      "Dukungan sarana prasarana pengajaran yang memadai",
+      "Tenaga pendidik yang membantu dalam menyiapkan ruangan yang baik",
+      "Dukungan sarana prasarana IT yang memadai",
+      "Adanya SDM yang menunjang dalam setiap kegiatan",
+      "Dukungan Anggaran yang proporsional",
+    ],
+  },
+  {
+    title: "SKEMA PERTANGGUNGJAWABAN",
+    items: [
+      "Daftar kehadiran mengajar diserahkan ke Program Studi setiap akhir semester ke Kepala Seksi Administrasi Umum dan Sumber Daya",
+      "Dokumen pencapaian sasaran kinerja diserahkan ke Kepala Seksi Administrasi Umum dan Sumber Daya",
+      "Pencapaian IKU sesuai dengan target",
+    ],
+  },
+  {
+    title: "KONSEKUENSI",
+    items: [
+      "Rekomendasi peringkat hasil kerja akan kurang apabila tidak sesuai dengan ekspektasi",
+      "Hasil kerja yang baik akan menunjang kesejahteraan pegawai",
+      "Kinerja yang baik akan mendukung setiap kegiatan",
+    ],
+  },
+] as const;
+
+export async function generateRencanaSkpPdf(
+  data: EvaluasiSkpDosenData,
+): Promise<Uint8Array> {
+  const pdfDoc = await PDFDocument.create();
+  const regular = await pdfDoc.embedFont(StandardFonts.TimesRoman);
+  const bold = await pdfDoc.embedFont(StandardFonts.TimesRomanBold);
+  const fonts = { regular, bold };
+
+  let page = pdfDoc.addPage([A4_LANDSCAPE_W, A4_LANDSCAPE_H]);
+  let y = A4_LANDSCAPE_H - MARGIN_TOP;
+
+  // Judul Resmi Rencana SKP
+  const titles = [
+    "SASARAN KINERJA PEGAWAI",
+    "PENDEKATAN HASIL KERJA KUALITATIF",
+    "BAGI PEJABAT ADMINISTRASI / FUNGSIONAL",
+  ];
+  titles.forEach((t, idx) => {
+    const size = idx === 0 ? 12 : 10;
+    const w = bold.widthOfTextAtSize(t, size);
+    page.drawText(t, {
+      x: (A4_LANDSCAPE_W - w) / 2,
+      y,
+      size,
+      font: bold,
+      color: BLACK,
+    });
+    y -= 14;
+  });
+  y -= 4;
+
+  // Bar Unit Kerja & Periode Penilaian
+  const halfW = CONTENT_W / 2;
+  y = drawStyledTableRow(
+    page,
+    y,
+    18,
+    [halfW, halfW],
+    [
+      { lines: [{ text: "KAMPUS UPI DI CIBIRU", bold: true }] },
+      {
+        lines: [
+          {
+            text: `PERIODE PENILAIAN: 05 JANUARI S.D. 31 DESEMBER TAHUN ${data.tahun}`,
+            bold: true,
+          },
+        ],
+      },
+    ],
+    fonts,
+    8.8,
+    11,
+    4,
+    5,
+    HEADER_BG,
+  );
+
+  // Identitas 2 Kolom
+  y = drawStyledTableRow(
+    page,
+    y,
+    19,
+    [halfW, halfW],
+    [
+      { lines: [{ text: "PEGAWAI YANG DINILAI", bold: true }], align: "center" },
+      {
+        lines: [{ text: "PEJABAT PENILAI KINERJA", bold: true }],
+        align: "center",
+      },
+    ],
+    fonts,
+    9,
+    11,
+    4,
+    5,
+    SECTION_BG,
+  );
+
+  const identityPairs: Array<[string, string]> = [
+    [
+      `Nama      : ${data.dosen.namaLengkap}`,
+      `Nama      : ${OFFICIAL_SKP_SIGNER.namaLengkap}`,
+    ],
+    [`NIP       : ${data.dosen.nip}`, `NIP       : ${OFFICIAL_SKP_SIGNER.nip}`],
+    [
+      `Jabatan   : ${data.dosen.role}`,
+      `Jabatan   : ${OFFICIAL_SKP_SIGNER.jabatan}`,
+    ],
+    [
+      `Unit Kerja: ${OFFICIAL_SKP_SIGNER.unitKerja}`,
+      `Unit Kerja: ${OFFICIAL_SKP_SIGNER.unitKerja}`,
+    ],
+  ];
+
+  for (const [leftText, rightText] of identityPairs) {
+    y = drawStyledTableRow(
+      page,
+      y,
+      17,
+      [halfW, halfW],
+      [
+        { lines: [{ text: toWinAnsiSafe(leftText) }] },
+        { lines: [{ text: toWinAnsiSafe(rightText) }] },
+      ],
+      fonts,
+      8.8,
+      11,
+      4,
+      4,
+    );
+  }
+
+  // Seksi HASIL KERJA
+  y = drawStyledTableRow(
+    page,
+    y,
+    19,
+    [CONTENT_W],
+    [{ lines: [{ text: "HASIL KERJA", bold: true }] }],
+    fonts,
+    9.2,
+    11,
+    4,
+    5,
+    HEADER_BG,
+  );
+
+  const fontSize = 9;
+  const lineH = 12.5;
+  const spacerH = 6;
+  const padY = 7;
+  const colNoW = 30;
+  const colDescW = CONTENT_W - colNoW;
+
+  const ensurePage = (neededH: number) => {
+    if (y - neededH < MARGIN_BOTTOM) {
+      page = pdfDoc.addPage([A4_LANDSCAPE_W, A4_LANDSCAPE_H]);
+      y = A4_LANDSCAPE_H - MARGIN_TOP;
+    }
+  };
+
+  const drawPlanGroup = (label: string, items: EvaluasiSkpTicketRow[]) => {
+    ensurePage(22);
+    y = drawStyledTableRow(
+      page,
+      y,
+      19,
+      [CONTENT_W],
+      [{ lines: [{ text: label, bold: true }] }],
+      fonts,
+      9,
+      11,
+      4,
+      5,
+      SECTION_BG,
+    );
+
+    if (items.length === 0) {
+      y = drawStyledTableRow(
+        page,
+        y,
+        22,
+        [CONTENT_W],
+        [
+          {
+            lines: [{ text: "Belum ada rencana hasil kerja pada bagian ini." }],
+            align: "center",
+          },
+        ],
+        fonts,
+        fontSize,
+        lineH,
+      );
+      return;
+    }
+
+    items.forEach((tk, idx) => {
+      const detailLines: StyledLine[] = [
+        ...wrapSingleParagraph(
+          `[${tk.kategori}] ${toWinAnsiSafe(tk.namaTarget)}`,
+          bold,
+          fontSize,
+          colDescW - 16,
+        ).map((text) => ({ text, bold: true })),
+        { text: "", isSpacer: true },
+        {
+          text: "Ukuran Keberhasilan / Indikator Kinerja Individu:",
+          bold: true,
+        },
+        ...wrapPlainLines(
+          tk.deskripsiIndikator || tk.namaTarget,
+          regular,
+          fontSize,
+          colDescW - 16,
+        ),
+      ];
+
+      if (tk.targetNarasi || tk.kuantitasTargetTotal) {
+        detailLines.push({ text: "", isSpacer: true });
+        detailLines.push({ text: "Target Program Studi:", bold: true });
+        detailLines.push(
+          ...wrapPlainLines(
+            tk.targetNarasi ||
+              formatQuantityDisplay(tk.kuantitasTargetTotal ?? 0, tk.satuan),
+            regular,
+            fontSize,
+            colDescW - 16,
+          ),
+        );
+      }
+
+      detailLines.push({ text: "", isSpacer: true });
+      detailLines.push({ text: "Target Kuantitatif per Dosen:", bold: true });
+      const dosenTargetText = tk.catatanKaprodi
+        ? `${formatQuantityDisplay(tk.kuantitasDitugaskan, tk.satuan)} - ${tk.catatanKaprodi}`
+        : formatQuantityDisplay(tk.kuantitasDitugaskan, tk.satuan);
+      detailLines.push(
+        ...wrapPlainLines(dosenTargetText, regular, fontSize, colDescW - 16),
+      );
+
+      const contentH = computeCellHeight(detailLines, lineH, spacerH);
+      const rowH = Math.max(36, contentH + padY * 2);
+      ensurePage(rowH);
+
+      y = drawStyledTableRow(
+        page,
+        y,
+        rowH,
+        [colNoW, colDescW],
+        [
+          { lines: [{ text: String(idx + 1), bold: true }], align: "center" },
+          { lines: detailLines },
+        ],
+        fonts,
+        fontSize,
+        lineH,
+        spacerH,
+        padY,
+      );
+    });
+  };
+
+  drawPlanGroup(
+    "A. UTAMA",
+    data.tickets.filter((t) => t.jenisHasil === "Utama"),
+  );
+  drawPlanGroup(
+    "B. TAMBAHAN",
+    data.tickets.filter((t) => t.jenisHasil === "Tambahan"),
+  );
+
+  // Seksi PERILAKU KERJA* (7 Aspek BerAKHLAK)
+  ensurePage(44);
+  y = drawStyledTableRow(
+    page,
+    y,
+    19,
+    [CONTENT_W],
+    [{ lines: [{ text: "PERILAKU KERJA*", bold: true }] }],
+    fonts,
+    9.2,
+    11,
+    4,
+    5,
+    SECTION_BG,
+  );
+
+  const colPerilakuW = Math.floor((CONTENT_W - colNoW) * 0.55);
+  const colEkspektasiW = CONTENT_W - colNoW - colPerilakuW;
+
+  BERAKHLAK_ITEMS.forEach((item, idx) => {
+    const leftLines: StyledLine[] = [
+      { text: item.aspek, bold: true },
+      ...item.butir.flatMap((b) =>
+        wrapPlainLines(b, regular, 8.6, colPerilakuW - 16),
+      ),
+    ];
+    const rightLines: StyledLine[] = [
+      { text: "Ekspektasi Khusus Pimpinan:", bold: true },
+      ...wrapPlainLines(item.ekspektasi, regular, 8.6, colEkspektasiW - 16),
+    ];
+    const rowH =
+      Math.max(
+        computeCellHeight(leftLines, 11.5, 4),
+        computeCellHeight(rightLines, 11.5, 4),
+      ) + 12;
+
+    ensurePage(rowH);
+    y = drawStyledTableRow(
+      page,
+      y,
+      rowH,
+      [colNoW, colPerilakuW, colEkspektasiW],
+      [
+        { lines: [{ text: String(idx + 1) }], align: "center" },
+        { lines: leftLines },
+        { lines: rightLines },
+      ],
+      fonts,
+      8.6,
+      11.5,
+      4,
+      6,
+    );
+  });
+
+  // Helper tanda tangan ganda
+  const drawDualSignature = () => {
+    if (y < 125) {
+      page = pdfDoc.addPage([A4_LANDSCAPE_W, A4_LANDSCAPE_H]);
+      y = A4_LANDSCAPE_H - MARGIN_TOP - 20;
+    }
+    y -= 22;
+    const leftSigX = MARGIN_X + 36;
+    const rightSigX = A4_LANDSCAPE_W - MARGIN_X - 245;
+    const dateStr = formatLongIndoDate(new Date());
+
+    page.drawText(`Bandung, ${dateStr}`, {
+      x: rightSigX,
+      y,
+      size: 10,
+      font: regular,
+      color: BLACK,
+    });
+    y -= 14;
+    page.drawText("Pegawai yang Dinilai,", {
+      x: leftSigX,
+      y,
+      size: 10,
+      font: regular,
+      color: BLACK,
+    });
+    page.drawText("Pejabat Penilai Kinerja,", {
+      x: rightSigX,
+      y,
+      size: 10,
+      font: regular,
+      color: BLACK,
+    });
+    y -= 48;
+    page.drawText(toWinAnsiSafe(data.dosen.namaLengkap), {
+      x: leftSigX,
+      y,
+      size: 10,
+      font: bold,
+      color: BLACK,
+    });
+    page.drawText(OFFICIAL_SKP_SIGNER.namaLengkap, {
+      x: rightSigX,
+      y,
+      size: 10,
+      font: bold,
+      color: BLACK,
+    });
+    y -= 14;
+    page.drawText(`NIP ${toWinAnsiSafe(data.dosen.nip)}`, {
+      x: leftSigX,
+      y,
+      size: 10,
+      font: regular,
+      color: BLACK,
+    });
+    page.drawText(`NIP ${OFFICIAL_SKP_SIGNER.nip}`, {
+      x: rightSigX,
+      y,
+      size: 10,
+      font: regular,
+      color: BLACK,
+    });
+  };
+
+  drawDualSignature();
+
+  // Halaman Baru: LAMPIRAN SASARAN KINERJA PEGAWAI
+  page = pdfDoc.addPage([A4_LANDSCAPE_W, A4_LANDSCAPE_H]);
+  y = A4_LANDSCAPE_H - MARGIN_TOP;
+
+  const lampiranTitle = "LAMPIRAN SASARAN KINERJA PEGAWAI";
+  const ltW = bold.widthOfTextAtSize(lampiranTitle, 11.5);
+  page.drawText(lampiranTitle, {
+    x: (A4_LANDSCAPE_W - ltW) / 2,
+    y,
+    size: 11.5,
+    font: bold,
+    color: BLACK,
+  });
+  y -= 22;
+
+  for (const sec of LAMPIRAN_SKP_SECTIONS) {
+    ensurePage(22);
+    y = drawStyledTableRow(
+      page,
+      y,
+      20,
+      [CONTENT_W],
+      [{ lines: [{ text: sec.title, bold: true }] }],
+      fonts,
+      9,
+      11,
+      4,
+      5,
+      SECTION_BG,
+    );
+
+    sec.items.forEach((item, idx) => {
+      const lines = wrapPlainLines(item, regular, 9, CONTENT_W - colNoW - 16);
+      const rowH = Math.max(20, computeCellHeight(lines, 12, 4) + 10);
+      ensurePage(rowH);
+      y = drawStyledTableRow(
+        page,
+        y,
+        rowH,
+        [colNoW, CONTENT_W - colNoW],
+        [
+          { lines: [{ text: String(idx + 1) }], align: "center" },
+          { lines },
+        ],
+        fonts,
+        9,
+        12,
+        4,
+        5,
+      );
+    });
+  }
+
+  drawDualSignature();
+
+  return pdfDoc.save();
+}

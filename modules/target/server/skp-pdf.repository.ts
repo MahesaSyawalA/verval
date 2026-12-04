@@ -27,6 +27,8 @@ export interface EvaluasiSkpTicketRow {
   jenisHasil: JenisHasilSkpType;
   namaTarget: string;
   deskripsiIndikator: string | null;
+  targetNarasi?: string | null;
+  kuantitasTargetTotal?: number;
   kuantitasDitugaskan: number;
   realisasiKuantitas: number | null;
   satuan: string;
@@ -147,6 +149,8 @@ export async function fetchEvaluasiSkpDosenData(
         jenisHasil: tk.master_target.jenis_hasil,
         namaTarget: tk.master_target.nama_target,
         deskripsiIndikator: tk.master_target.deskripsi_indikator ?? null,
+        targetNarasi: tk.master_target.target_narasi ?? null,
+        kuantitasTargetTotal: tk.master_target.kuantitas_total,
         kuantitasDitugaskan: tk.kuantitas_ditugaskan,
         realisasiKuantitas: tk.realisasi_kuantitas ?? null,
         satuan: tk.master_target.satuan,

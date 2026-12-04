@@ -186,15 +186,26 @@ export function DosenTicketList({ userFullName }: DosenTicketListProps) {
             </div>
           </div>
 
-          <a
-            href="/api/skp/evaluasi-pdf"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex h-11 items-center gap-2 rounded-2xl border border-border-default bg-card px-4 text-body-sm font-semibold text-ink hover:bg-primary-50 hover:text-brand transition-colors"
-          >
-            <FileDown className="h-4 w-4" />
-            <span>Evaluasi SKP Saya (PDF)</span>
-          </a>
+          <div className="flex flex-wrap items-center gap-2">
+            <a
+              href="/api/skp/rencana-pdf"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex h-11 items-center gap-2 rounded-2xl border border-border-default bg-card px-4 text-body-sm font-semibold text-ink hover:bg-primary-50 hover:text-brand transition-colors"
+            >
+              <FileDown className="h-4 w-4" />
+              <span>Rencana SKP (PDF)</span>
+            </a>
+            <a
+              href="/api/skp/evaluasi-pdf"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex h-11 items-center gap-2 rounded-2xl border border-border-default bg-card px-4 text-body-sm font-semibold text-ink hover:bg-primary-50 hover:text-brand transition-colors"
+            >
+              <FileDown className="h-4 w-4" />
+              <span>Evaluasi SKP (PDF)</span>
+            </a>
+          </div>
         </div>
 
         {/* Table */}

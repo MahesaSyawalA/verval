@@ -190,6 +190,17 @@ export function KaprodiTicketList({ userFullName }: KaprodiTicketListProps) {
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
+            {dosenFilter !== "ALL" && (
+              <a
+                href={`/api/skp/rencana-pdf?dosenId=${encodeURIComponent(dosenFilter)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex h-11 items-center gap-2 rounded-2xl border border-border-default bg-card px-4 text-body-sm font-semibold text-ink hover:bg-primary-50 hover:text-brand transition-colors"
+              >
+                <FileDown className="h-4 w-4" />
+                <span>Rencana SKP (PDF)</span>
+              </a>
+            )}
             <a
               href={
                 dosenFilter !== "ALL"
@@ -203,7 +214,7 @@ export function KaprodiTicketList({ userFullName }: KaprodiTicketListProps) {
               <FileDown className="h-4 w-4" />
               <span>
                 {dosenFilter !== "ALL"
-                  ? "Evaluasi SKP Dosen (PDF)"
+                  ? "Evaluasi SKP (PDF)"
                   : "Matriks Peran Hasil (PDF)"}
               </span>
             </a>
