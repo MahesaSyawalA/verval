@@ -194,7 +194,6 @@ model tiket_penugasan {
 }
 
 model evaluasi_perilaku_skp {
-  model evaluasi_perilaku_skp {
   id                                 String           @id @default(uuid()) @db.Char(36)
   dosen_id                           String           @db.Char(36)
   tahun                              Int              @db.Year
