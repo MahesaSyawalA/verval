@@ -6,6 +6,7 @@ import type {
   DosenOption,
   RatingEkspektasiType,
   StatusTiketType,
+  StatusVerifikasiBuktiType,
   TicketFilterParams,
   TicketItem,
 } from "../types";
@@ -107,6 +108,8 @@ function mapTicketRecord(record: RawTicketRecord): TicketItem {
       tipeData: ib.format_bukti.tipe_data,
       urutanSubmisi: ib.urutan_submisi,
       nilaiIsian: ib.nilai_isian,
+      statusVerifikasi: ib.status_verifikasi,
+      catatanVerifikasi: ib.catatan_verifikasi ?? null,
     })),
     riwayatTiket: record.riwayat_tiket.map((rt) => ({
       id: rt.id,
@@ -320,17 +323,85 @@ export async function saveTicketBuktiAndStatus(
   historyEntries: string[],
 ): Promise<TicketItem> {
   const updated = await db.$transaction(async (tx) => {
+    const existingRows = await tx.isian_bukti.findMany({
+      where: { tiket_id: ticketId },
+      select: {
+        format_bukti_id: true,
+        urutan_submisi: true,
+        nilai_isian: true,
+        status_verifikasi: true,
+        catatan_verifikasi: true,
+      },
+    });
+
+    // Kelompokkan baris lama per urutan_submisi agar item yang sudah Disetujui
+    // dan tidak diubah tetap mempertahankan status_verifikasi-nya.
+    const existingByUrutan = new Map<
+      number,
+      {
+        status: StatusVerifikasiBuktiType;
+        catatan: string | null;
+        fields: Map<string, string>;
+      }
+    >();
+    for (const row of existingRows) {
+      const group = existingByUrutan.get(row.urutan_submisi) ?? {
+        status: row.status_verifikasi,
+        catatan: row.catatan_verifikasi,
+        fields: new Map<string, string>(),
+      };
+      group.fields.set(row.format_bukti_id, row.nilai_isian);
+      existingByUrutan.set(row.urutan_submisi, group);
+    }
+
+    const incomingByUrutan = new Map<number, Map<string, string>>();
+    for (const s of submissions) {
+      const m = incomingByUrutan.get(s.urutanSubmisi) ?? new Map<string, string>();
+      m.set(s.formatBuktiId, s.nilaiIsian);
+      incomingByUrutan.set(s.urutanSubmisi, m);
+    }
+
+    const preservedStatusByUrutan = new Map<
+      number,
+      { status: StatusVerifikasiBuktiType; catatan: string | null }
+    >();
+    for (const [urutan, incomingFields] of incomingByUrutan.entries()) {
+      const oldGroup = existingByUrutan.get(urutan);
+      if (oldGroup && oldGroup.status === "Disetujui") {
+        let identical = oldGroup.fields.size === incomingFields.size;
+        if (identical) {
+          for (const [fId, val] of incomingFields.entries()) {
+            if (oldGroup.fields.get(fId) !== val) {
+              identical = false;
+              break;
+            }
+          }
+        }
+        if (identical) {
+          preservedStatusByUrutan.set(urutan, {
+            status: "Disetujui",
+            catatan: oldGroup.catatan,
+          });
+        }
+      }
+    }
+
     await tx.isian_bukti.deleteMany({
       where: { tiket_id: ticketId },
     });
 
     await tx.isian_bukti.createMany({
-      data: submissions.map((s) => ({
-        tiket_id: ticketId,
-        format_bukti_id: s.formatBuktiId,
-        urutan_submisi: s.urutanSubmisi,
-        nilai_isian: s.nilaiIsian,
-      })),
+      data: submissions.map((s) => {
+        const preserved = preservedStatusByUrutan.get(s.urutanSubmisi);
+        return {
+          tiket_id: ticketId,
+          format_bukti_id: s.formatBuktiId,
+          urutan_submisi: s.urutanSubmisi,
+          nilai_isian: s.nilaiIsian,
+          status_verifikasi: preserved ? preserved.status : "Menunggu",
+          catatan_verifikasi: preserved ? preserved.catatan : null,
+        };
+      }),
     });
 
     for (const statusLabel of historyEntries) {
@@ -461,6 +532,84 @@ export async function updateTicketSuratTugasRecord(
     where: { id: ticketId },
     data: { file_surat_tugas: fileSuratTugas },
     include: TICKET_INCLUDE,
+  });
+
+  return mapTicketRecord(updated);
+}
+
+export async function verifyTicketBuktiItemRecord(
+  ticketId: string,
+  params: {
+    urutanSubmisi: number;
+    statusVerifikasi: StatusVerifikasiBuktiType;
+    catatanVerifikasi: string | null;
+    aktorId: string;
+    historyLabel: string;
+    kuantitasDitugaskan: number;
+    currentTicketStatus: StatusTiketType;
+  },
+): Promise<TicketItem> {
+  const updated = await db.$transaction(async (tx) => {
+    await tx.isian_bukti.updateMany({
+      where: {
+        tiket_id: ticketId,
+        urutan_submisi: params.urutanSubmisi,
+      },
+      data: {
+        status_verifikasi: params.statusVerifikasi,
+        catatan_verifikasi: params.catatanVerifikasi,
+      },
+    });
+
+    const allRows = await tx.isian_bukti.findMany({
+      where: { tiket_id: ticketId },
+      select: { urutan_submisi: true, status_verifikasi: true },
+    });
+
+    const statusByUrutan = new Map<number, StatusVerifikasiBuktiType>();
+    for (const row of allRows) {
+      const existing = statusByUrutan.get(row.urutan_submisi);
+      if (!existing || row.status_verifikasi === "Ditolak") {
+        statusByUrutan.set(row.urutan_submisi, row.status_verifikasi);
+      }
+    }
+
+    let approvedCount = 0;
+    let hasRejected = false;
+    for (const st of statusByUrutan.values()) {
+      if (st === "Disetujui") approvedCount += 1;
+      if (st === "Ditolak") hasRejected = true;
+    }
+
+    let nextTicketStatus: StatusTiketType = params.currentTicketStatus;
+    if (approvedCount >= params.kuantitasDitugaskan && !hasRejected) {
+      nextTicketStatus = "Tercapai";
+    } else if (hasRejected) {
+      nextTicketStatus = "Ditolak";
+    } else if (params.currentTicketStatus === "Ditolak") {
+      nextTicketStatus = "Menunggu_Verifikasi";
+    }
+
+    await tx.riwayat_tiket.create({
+      data: {
+        tiket_id: ticketId,
+        status_riwayat: params.historyLabel.slice(0, 100),
+        aktor_id: params.aktorId,
+      },
+    });
+
+    return tx.tiket_penugasan.update({
+      where: { id: ticketId },
+      data: {
+        status: nextTicketStatus,
+        ...(params.statusVerifikasi === "Ditolak" && params.catatanVerifikasi
+          ? {
+              catatan_kaprodi: `Revisi Bukti #${params.urutanSubmisi}: ${params.catatanVerifikasi}`,
+            }
+          : {}),
+      },
+      include: TICKET_INCLUDE,
+    });
   });
 
   return mapTicketRecord(updated);

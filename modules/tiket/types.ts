@@ -54,6 +54,15 @@ export interface DosenOption {
   email: string;
 }
 
+export const STATUS_VERIFIKASI_BUKTI_VALUES = [
+  "Menunggu",
+  "Disetujui",
+  "Ditolak",
+] as const;
+
+export type StatusVerifikasiBuktiType =
+  (typeof STATUS_VERIFIKASI_BUKTI_VALUES)[number];
+
 export interface IsianBuktiEntry {
   id: string;
   formatBuktiId: string;
@@ -61,6 +70,8 @@ export interface IsianBuktiEntry {
   tipeData: string;
   urutanSubmisi: number;
   nilaiIsian: string;
+  statusVerifikasi?: StatusVerifikasiBuktiType;
+  catatanVerifikasi?: string | null;
 }
 
 export interface RiwayatTiketEntry {

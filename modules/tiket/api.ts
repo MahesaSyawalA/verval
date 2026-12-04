@@ -5,6 +5,7 @@ import type {
   CreateTiketInput,
   EvaluateTiketInput,
   SubmitBuktiInput,
+  VerifyBuktiItemInput,
   VerifyTiketInput,
 } from "./schemas/tiket.schema";
 import type {
@@ -69,6 +70,16 @@ export async function verifyTicketApi(
   input: VerifyTiketInput,
 ): Promise<{ data: TicketItem }> {
   return apiFetch<{ data: TicketItem }>(`/api/tiket/${id}/verifikasi`, {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export async function verifyBuktiItemApi(
+  id: string,
+  input: VerifyBuktiItemInput,
+): Promise<{ data: TicketItem }> {
+  return apiFetch<{ data: TicketItem }>(`/api/tiket/${id}/bukti/verifikasi`, {
     method: "POST",
     body: JSON.stringify(input),
   });

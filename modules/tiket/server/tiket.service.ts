@@ -6,6 +6,7 @@ import type {
   CreateTiketInput,
   EvaluateTiketInput,
   SubmitBuktiInput,
+  VerifyBuktiItemInput,
   VerifyTiketInput,
 } from "../schemas/tiket.schema";
 import {
@@ -28,6 +29,7 @@ import {
   saveTicketEvaluationRecord,
   updateTicketStatusWithHistory,
   updateTicketSuratTugasRecord,
+  verifyTicketBuktiItemRecord,
 } from "./tiket.repository";
 
 /**
@@ -432,4 +434,72 @@ export async function updateTicketSuratTugas(
 
   await getTicketDetailForUser(ticketId, actor, deps);
   return updateTicketSuratTugasRecord(ticketId, fileSuratTugas);
+}
+
+export async function verifyTicketBuktiItem(
+  ticketId: string,
+  input: VerifyBuktiItemInput,
+  actor: { id: string; role: UserRole },
+  deps: TiketRepositoryDeps = defaultDeps,
+): Promise<TicketItem> {
+  if (!isPrivilegedRole(actor.role)) {
+    throw new AppError(
+      "FORBIDDEN",
+      "Hanya Kaprodi atau Admin yang dapat memverifikasi item bukti.",
+      403,
+    );
+  }
+
+  const ticket = await getTicketDetailForUser(ticketId, actor, deps);
+  const hasItem = ticket.isianBukti.some(
+    (b) => b.urutanSubmisi === input.urutanSubmisi,
+  );
+  if (!hasItem) {
+    throw new AppError(
+      "NOT_FOUND",
+      `Bukti #${input.urutanSubmisi} tidak ditemukan pada tiket ini.`,
+      404,
+    );
+  }
+
+  const statusVerifikasi =
+    input.decision === "approve" ? "Disetujui" : "Ditolak";
+  const catatanVerifikasi =
+    input.decision === "reject" ? input.catatanVerifikasi ?? null : null;
+  const historyLabel =
+    input.decision === "approve"
+      ? `Bukti #${input.urutanSubmisi} Disetujui`
+      : `Bukti #${input.urutanSubmisi} Ditolak`;
+
+  const updated = await verifyTicketBuktiItemRecord(ticketId, {
+    urutanSubmisi: input.urutanSubmisi,
+    statusVerifikasi,
+    catatanVerifikasi,
+    aktorId: actor.id,
+    historyLabel,
+    kuantitasDitugaskan: ticket.kuantitasDitugaskan,
+    currentTicketStatus: ticket.status,
+  });
+
+  if (deps.notifyEvent) {
+    try {
+      await deps.notifyEvent({
+        userId: updated.dosenId,
+        tipeNotifikasi:
+          input.decision === "approve" ? "TIKET_DISETUJUI" : "TIKET_DITOLAK",
+        judulNotifikasi:
+          input.decision === "approve"
+            ? `Bukti #${input.urutanSubmisi} disetujui`
+            : `Revisi Bukti #${input.urutanSubmisi} diperlukan`,
+        pesan:
+          input.decision === "approve"
+            ? `Bukti #${input.urutanSubmisi} pada tiket ${updated.kodeTiket} telah disetujui Kaprodi.`
+            : `Bukti #${input.urutanSubmisi} pada tiket ${updated.kodeTiket} perlu direvisi: ${catatanVerifikasi ?? ""}`,
+      });
+    } catch {
+      // Non-fatal notification failure
+    }
+  }
+
+  return updated;
 }

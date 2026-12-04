@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Button, Card, ErrorState, Skeleton, StatusChip } from "@/components/ui";
 import { getInitials } from "@/lib/utils";
 import { useSubmitBukti, useTicketDetail } from "../hooks/use-tickets";
+import { BuktiItemList } from "./bukti-item-list";
 import { EvaluasiSkpCard } from "./evaluasi-skp-card";
 import { SuratTugasCard } from "./surat-tugas-card";
 import { UploadBuktiModal } from "./upload-bukti-modal";
@@ -32,6 +33,14 @@ export function DosenTicketDetail({
     useTicketDetail(ticketId);
   const submitMutation = useSubmitBukti(ticketId);
   const [uploadModalOpen, setUploadModalOpen] = useState(false);
+  const [uploadInitialUrutan, setUploadInitialUrutan] = useState<
+    number | undefined
+  >(undefined);
+
+  function openUploadModal(urutan?: number) {
+    setUploadInitialUrutan(urutan);
+    setUploadModalOpen(true);
+  }
 
   if (isLoading) {
     return (
@@ -149,89 +158,12 @@ export function DosenTicketDetail({
               canManage={false}
             />
 
-            <div className="space-y-2.5 pt-1">
-              <p className="text-body-sm font-semibold text-ink">
-                Rincian isian bukti ({ticket.progresSubmisiCount} dari{" "}
-                {ticket.kuantitasDitugaskan})
-              </p>
-
-              <div className="overflow-x-auto">
-                <table className="w-full border-collapse text-left text-body-sm">
-                  <thead>
-                    <tr className="bg-surface text-ink-muted font-semibold uppercase text-[11px]">
-                      <th className="px-3.5 py-2.5 rounded-l-xl">NO</th>
-                      <th className="px-3.5 py-2.5">FIELD BUKTI</th>
-                      <th className="px-3.5 py-2.5">NILAI / BERKAS</th>
-                      <th className="px-3.5 py-2.5 rounded-r-xl text-right">
-                        STATUS
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border-soft">
-                    {ticket.isianBukti.length === 0 ? (
-                      <tr>
-                        <td
-                          colSpan={4}
-                          className="px-4 py-6 text-center text-ink-muted"
-                        >
-                          Belum ada rincian bukti yang diunggah.
-                        </td>
-                      </tr>
-                    ) : (
-                      ticket.isianBukti.map((ib, idx) => (
-                        <tr
-                          key={ib.id}
-                          className={
-                            isRejected && idx === 0 ? "bg-danger-bg/25" : ""
-                          }
-                        >
-                          <td className="px-3.5 py-3 font-medium text-ink">
-                            #{ib.urutanSubmisi}
-                          </td>
-                          <td className="px-3.5 py-3 font-medium text-ink">
-                            {ib.namaField}
-                          </td>
-                          <td className="px-3.5 py-3 text-ink break-all">
-                            {ib.nilaiIsian}
-                          </td>
-                          <td className="px-3.5 py-3 text-right">
-                            <StatusChip
-                              status={
-                                isRejected && idx === 0
-                                  ? "Perlu Revisi"
-                                  : ib.tipeData
-                              }
-                              tone={
-                                isRejected && idx === 0 ? "danger" : "primary"
-                              }
-                            />
-                          </td>
-                        </tr>
-                      ))
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-
-            {canEdit && (
-              <div className="flex flex-wrap items-center gap-3 pt-2">
-                <Button
-                  variant="accent"
-                  size="sm"
-                  onClick={() => setUploadModalOpen(true)}
-                >
-                  + Tambah Rincian
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setUploadModalOpen(true)}
-                >
-                  Ganti Surat Tugas
-                </Button>
-              </div>
-            )}
+            <BuktiItemList
+              ticket={ticket}
+              mode="dosen"
+              onEditItem={(urutan) => openUploadModal(urutan)}
+              onAddNextItem={(nextUrutan) => openUploadModal(nextUrutan)}
+            />
           </Card>
         </div>
 
@@ -303,7 +235,7 @@ export function DosenTicketDetail({
                   size="md"
                   fullWidth
                   isLoading={submitMutation.isPending}
-                  onClick={() => setUploadModalOpen(true)}
+                  onClick={() => openUploadModal(undefined)}
                 >
                   {isRejected
                     ? "Perbaiki & Kirim Ulang"
@@ -358,10 +290,15 @@ export function DosenTicketDetail({
       </div>
 
       <UploadBuktiModal
-        key={uploadModalOpen ? `upload-${ticket.id}` : "upload-closed"}
+        key={
+          uploadModalOpen
+            ? `upload-${ticket.id}-${uploadInitialUrutan ?? "auto"}-${ticket.isianBukti.length}`
+            : "upload-closed"
+        }
         isOpen={uploadModalOpen}
         onClose={() => setUploadModalOpen(false)}
         ticket={ticket}
+        initialUrutan={uploadInitialUrutan}
       />
     </div>
   );

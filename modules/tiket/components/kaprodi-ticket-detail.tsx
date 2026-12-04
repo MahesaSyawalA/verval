@@ -15,6 +15,7 @@ import { cn, getInitials } from "@/lib/utils";
 import { validateAndSanitizeForm } from "@/lib/security-client";
 import { useTicketDetail, useVerifyTicket } from "../hooks/use-tickets";
 import { verifyTiketSchema } from "../schemas/tiket.schema";
+import { BuktiItemList } from "./bukti-item-list";
 import { EvaluasiSkpCard } from "./evaluasi-skp-card";
 import { SuratTugasCard } from "./surat-tugas-card";
 
@@ -184,63 +185,7 @@ export function KaprodiTicketDetail({
               canManage={true}
             />
 
-            <div className="space-y-2.5 pt-1">
-              <p className="text-body-sm font-semibold text-ink">
-                Rincian bukti baru ({ticket.progresSubmisiCount} dari{" "}
-                {ticket.kuantitasDitugaskan})
-              </p>
-
-              <div className="overflow-x-auto">
-                <table className="w-full border-collapse text-left text-body-sm">
-                  <thead>
-                    <tr className="bg-surface text-ink-muted font-semibold uppercase text-[11px]">
-                      <th className="px-3.5 py-2.5 rounded-l-xl">NO</th>
-                      <th className="px-3.5 py-2.5">FIELD / JUDUL</th>
-                      <th className="px-3.5 py-2.5">RINCIAN</th>
-                      <th className="px-3.5 py-2.5">TAHUN</th>
-                      <th className="px-3.5 py-2.5 rounded-r-xl text-right">
-                        BUKTI
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border-soft">
-                    {ticket.isianBukti.length === 0 ? (
-                      <tr>
-                        <td
-                          colSpan={5}
-                          className="px-4 py-6 text-center text-ink-muted"
-                        >
-                          Belum ada rincian bukti yang diunggah oleh dosen.
-                        </td>
-                      </tr>
-                    ) : (
-                      ticket.isianBukti.map((ib) => (
-                        <tr key={ib.id}>
-                          <td className="px-3.5 py-3 font-medium text-ink">
-                            #{ib.urutanSubmisi}
-                          </td>
-                          <td className="px-3.5 py-3 font-medium text-ink">
-                            {ib.namaField}
-                          </td>
-                          <td className="px-3.5 py-3 text-ink break-all">
-                            {ib.nilaiIsian}
-                          </td>
-                          <td className="px-3.5 py-3 text-ink">
-                            {ticket.tahunTarget}
-                          </td>
-                          <td className="px-3.5 py-3 text-right">
-                            <StatusChip
-                              status={`${ib.tipeData} · PDF`}
-                              tone="primary"
-                            />
-                          </td>
-                        </tr>
-                      ))
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </div>
+            <BuktiItemList ticket={ticket} mode="kaprodi" />
           </Card>
         </div>
 

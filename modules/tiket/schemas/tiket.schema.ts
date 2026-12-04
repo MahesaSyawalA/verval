@@ -99,6 +99,29 @@ export const updateSuratTugasSchema = z.object({
   fileSuratTugas: z.string().trim().max(255).nullable(),
 });
 
+export const verifyBuktiItemSchema = z
+  .object({
+    urutanSubmisi: z.coerce
+      .number()
+      .int("Nomor urutan bukti harus bilangan bulat.")
+      .min(1, "Nomor urutan bukti minimal 1."),
+    decision: z.enum(["approve", "reject"]),
+    catatanVerifikasi: z.string().trim().max(1000).optional(),
+  })
+  .superRefine((val, ctx) => {
+    if (
+      val.decision === "reject" &&
+      (!val.catatanVerifikasi || val.catatanVerifikasi.length < 5)
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["catatanVerifikasi"],
+        message:
+          "Catatan revisi wajib diisi (minimal 5 karakter) saat menolak item bukti.",
+      });
+    }
+  });
+
 export type CreateTiketInput = z.infer<typeof createTiketSchema>;
 export type CreateBatchTiketInput = z.infer<typeof createBatchTiketSchema>;
 export type StatusTransitionInput = z.infer<typeof statusTransitionSchema>;
@@ -106,3 +129,4 @@ export type SubmitBuktiInput = z.infer<typeof submitBuktiSchema>;
 export type VerifyTiketInput = z.infer<typeof verifyTiketSchema>;
 export type EvaluateTiketInput = z.infer<typeof evaluateTiketSchema>;
 export type UpdateSuratTugasInput = z.infer<typeof updateSuratTugasSchema>;
+export type VerifyBuktiItemInput = z.infer<typeof verifyBuktiItemSchema>;

@@ -10,6 +10,7 @@ import {
   fetchTicketsApi,
   submitTicketBuktiApi,
   updateTicketSuratTugasApi,
+  verifyBuktiItemApi,
   verifyTicketApi,
 } from "../api";
 import type {
@@ -17,6 +18,7 @@ import type {
   CreateTiketInput,
   EvaluateTiketInput,
   SubmitBuktiInput,
+  VerifyBuktiItemInput,
   VerifyTiketInput,
 } from "../schemas/tiket.schema";
 import type { TicketFilterParams } from "../types";
@@ -82,6 +84,18 @@ export function useVerifyTicket(ticketId: string) {
 
   return useMutation({
     mutationFn: (input: VerifyTiketInput) => verifyTicketApi(ticketId, input),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: TICKETS_QUERY_KEY });
+    },
+  });
+}
+
+export function useVerifyBuktiItem(ticketId: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (input: VerifyBuktiItemInput) =>
+      verifyBuktiItemApi(ticketId, input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: TICKETS_QUERY_KEY });
     },

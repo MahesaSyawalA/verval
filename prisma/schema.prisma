@@ -95,6 +95,12 @@ enum StatusNotulensi {
   Final
 }
 
+enum StatusVerifikasiBukti {
+  Menunggu
+  Disetujui
+  Ditolak
+}
+
 model users {
   id               String  @id @default(uuid()) @db.Char(36)
   nip              String  @unique @db.VarChar(50)
@@ -178,11 +184,13 @@ model tiket_penugasan {
 }
 
 model isian_bukti {
-  id              String @id @default(uuid()) @db.Char(36)
-  format_bukti_id String @db.Char(36)
-  urutan_submisi  Int
-  nilai_isian     String @db.Text
-  tiket_id        String @db.Char(36)
+  id                 String                @id @default(uuid()) @db.Char(36)
+  format_bukti_id    String                @db.Char(36)
+  urutan_submisi     Int
+  nilai_isian        String                @db.Text
+  status_verifikasi  StatusVerifikasiBukti @default(Menunggu)
+  catatan_verifikasi String?               @db.Text
+  tiket_id           String                @db.Char(36)
 
   format_bukti    format_bukti    @relation(fields: [format_bukti_id], references: [id], onDelete: Cascade)
   tiket_penugasan tiket_penugasan @relation(fields: [tiket_id], references: [id], onDelete: Cascade)
