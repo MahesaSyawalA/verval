@@ -388,6 +388,7 @@ export async function evaluateTicketSkp(
   const updated = await saveFn(ticketId, {
     realisasiKuantitas: input.realisasiKuantitas,
     ratingEkspektasi,
+    perilakuKerjaRatings: input.perilakuKerjaRatings,
     umpanBalikKaprodi: input.umpanBalikKaprodi,
     aktorId: actor.id,
     historyLabel,

@@ -15,6 +15,8 @@ import type {
   EvaluasiSkpTicketRow,
   MatriksPeranHasilRow,
 } from "./skp-pdf.repository";
+import { BERAKHLAK_PERILAKU_ITEMS } from "../perilaku-kerja";
+import { RATING_EKSPEKTASI_META } from "@/modules/tiket/types";
 
 const A4_LANDSCAPE_W = 841.89;
 const A4_LANDSCAPE_H = 595.28;
@@ -1149,9 +1151,7 @@ export async function generateEvaluasiSkpPdf(
       }
 
       const umpanText =
-        tk.umpanBalikKaprodi ||
-        tk.catatanKaprodi ||
-        "Belum ada catatan umpan balik.";
+        tk.umpanBalikKaprodi || "Belum ada umpan balik Kaprodi.";
       const umpanLines = wrapPlainLines(
         umpanText,
         regular,
@@ -1329,7 +1329,7 @@ export async function generateEvaluasiSkpPdf(
   drawGroup("A. UTAMA", utamaItems);
   drawGroup("B. TAMBAHAN", tambahanItems);
 
-  // Ringkasan Rating Hasil Kerja
+  // Ringkasan Rating Hasil Kerja (ditempatkan tepat di atas blok PERILAKU KERJA)
   const scores: number[] = data.tickets
     .map<number | null>((t) =>
       t.ratingEkspektasi === "Di_Atas_Ekspektasi"
@@ -1353,8 +1353,157 @@ export async function generateEvaluasiSkpPdf(
         : avgScore >= 1.5
           ? "SESUAI EKSPEKTASI"
           : "DI BAWAH EKSPEKTASI";
+  const formatAverageNumber = (val: number | null): string => {
+    if (val === null) return "-";
+    return Number.isInteger(val) ? String(val) : val.toFixed(2);
+  };
 
-  // Predikat Kinerja Pegawai sesuai Matriks 3x3 SKP (dengan asumsi Perilaku Kerja Sesuai/Di Atas Ekspektasi)
+  if (y - 54 < MARGIN_BOTTOM) {
+    page = pdfDoc.addPage([A4_LANDSCAPE_W, A4_LANDSCAPE_H]);
+    y = A4_LANDSCAPE_H - MARGIN_TOP;
+    y = drawEvalHeader(page, y);
+  }
+
+  y = drawStyledTableRow(
+    page,
+    y,
+    28,
+    [colNoW + colHasilW + colRealW + colUmpanW, colRatingW, colAngkaW],
+    [
+      {
+        lines: [
+          { text: "RATING HASIL KERJA*", bold: true },
+          { text: overallLabel, bold: true },
+        ],
+      },
+      { lines: [{ text: overallLabel, bold: true }], align: "center" },
+      {
+        lines: [{ text: formatAverageNumber(avgScore), bold: true }],
+        align: "center",
+      },
+    ],
+    fonts,
+    8.2,
+    11,
+    3,
+    5,
+    SECTION_BG,
+  );
+
+  // Blok PERILAKU KERJA — menyambung langsung dengan 6 kolom tabel Hasil Kerja di atasnya
+  // (tanpa membuat header baru untuk kolom Rating & Angka)
+  const drawPerilakuSectionHeader = (
+    targetPage: PDFPage,
+    startY: number,
+  ): number =>
+    drawStyledTableRow(
+      targetPage,
+      startY,
+      20,
+      [colNoW + colHasilW + colRealW, colUmpanW, colRatingW, colAngkaW],
+      [
+        { lines: [{ text: "PERILAKU KERJA", bold: true }] },
+        {
+          lines: [
+            { text: "UMPAN BALIK BERKELANJUTAN BERDASARKAN", bold: true },
+          ],
+          align: "center",
+        },
+        { lines: [{ text: "" }], align: "center" },
+        { lines: [{ text: "" }], align: "center" },
+      ],
+      fonts,
+      7.8,
+      10,
+      3,
+      5,
+      SECTION_BG,
+    );
+
+  y = drawPerilakuSectionHeader(page, y);
+
+  const fallbackBehaviorRatings = data.tickets[0]?.perilakuKerjaRatings;
+  const behaviorScores: number[] = [];
+
+  BERAKHLAK_PERILAKU_ITEMS.forEach((item, idx) => {
+    const entry = data.perilakuKerja?.[item.key];
+    const ratingValue =
+      entry?.rating ?? fallbackBehaviorRatings?.[item.key] ?? null;
+    const ratingCell = formatRatingCell(ratingValue);
+    if (ratingValue) {
+      behaviorScores.push(RATING_EKSPEKTASI_META[ratingValue].score);
+    }
+
+    const aspekLines: StyledLine[] = [
+      { text: item.aspek, bold: true },
+      ...item.butir.flatMap((b) =>
+        wrapPlainLines(b, regular, 8, colHasilW - 14),
+      ),
+    ];
+    const ekspektasiLines: StyledLine[] = [
+      { text: "Ekspektasi Khusus Pimpinan:", bold: true },
+      ...wrapPlainLines(item.ekspektasi, regular, 8, colRealW - 14),
+    ];
+    const umpanText =
+      entry?.umpanBalik?.trim() || "Belum ada umpan balik Kaprodi.";
+    const umpanLines = wrapPlainLines(umpanText, regular, 8, colUmpanW - 14);
+    const ratingLines = wrapSingleParagraph(
+      ratingCell.label,
+      bold,
+      7.8,
+      colRatingW - 10,
+    ).map((text) => ({ text, bold: true }));
+
+    const rowH =
+      Math.max(
+        computeCellHeight(aspekLines, 10.5, 3),
+        computeCellHeight(ekspektasiLines, 10.5, 3),
+        computeCellHeight(umpanLines, 10.5, 3),
+        computeCellHeight(ratingLines, 10.5, 3),
+      ) + 12;
+
+    if (y - rowH < MARGIN_BOTTOM) {
+      page = pdfDoc.addPage([A4_LANDSCAPE_W, A4_LANDSCAPE_H]);
+      y = A4_LANDSCAPE_H - MARGIN_TOP;
+      y = drawPerilakuSectionHeader(page, y);
+    }
+
+    y = drawStyledTableRow(
+      page,
+      y,
+      rowH,
+      [colNoW, colHasilW, colRealW, colUmpanW, colRatingW, colAngkaW],
+      [
+        { lines: [{ text: String(idx + 1) }], align: "center" },
+        { lines: aspekLines },
+        { lines: ekspektasiLines },
+        { lines: umpanLines },
+        { lines: ratingLines, align: "center" },
+        { lines: [{ text: ratingCell.score, bold: true }], align: "center" },
+      ],
+      fonts,
+      8,
+      10.5,
+      3,
+      6,
+    );
+  });
+
+  const behaviorAverage =
+    behaviorScores.length > 0
+      ? behaviorScores.reduce((total, score) => total + score, 0) /
+        behaviorScores.length
+      : null;
+  const behaviorOverallLabel =
+    behaviorAverage === null
+      ? "BELUM DINILAI"
+      : behaviorAverage >= 2.5
+        ? "DI ATAS EKSPEKTASI"
+        : behaviorAverage >= 1.5
+          ? "SESUAI EKSPEKTASI"
+          : "DI BAWAH EKSPEKTASI";
+
+  // Predikat Kinerja Pegawai sesuai Matriks 3x3 SKP
   const predikatKinerja =
     avgScore === null
       ? "BELUM DINILAI"
@@ -1373,27 +1522,27 @@ export async function generateEvaluasiSkpPdf(
     page,
     y,
     24,
-    [CONTENT_W - 140, 140],
+    [colNoW + colHasilW + colRealW + colUmpanW, colRatingW, colAngkaW],
     [
-      { lines: [{ text: `RATING HASIL KERJA* : ${overallLabel}`, bold: true }] },
       {
         lines: [
           {
-            text:
-              avgScore !== null
-                ? `Rata-rata: ${avgScore.toFixed(2)}`
-                : "Rata-rata: -",
+            text: `RATING PERILAKU KERJA* : ${behaviorOverallLabel}`,
             bold: true,
           },
         ],
+      },
+      { lines: [{ text: behaviorOverallLabel, bold: true }], align: "center" },
+      {
+        lines: [{ text: formatAverageNumber(behaviorAverage), bold: true }],
         align: "center",
       },
     ],
     fonts,
-    9.5,
-    12,
+    8.5,
+    11,
     4,
-    7,
+    6,
     HEADER_BG,
   );
 
@@ -1497,82 +1646,6 @@ export async function generateEvaluasiSkpPdf(
 /* ========================================================================== */
 /* 3. Generator PDF Rencana SKP Dosen (A4 Landscape — sesuai sampel 2026)     */
 /* ========================================================================== */
-
-const BERAKHLAK_ITEMS: Array<{
-  aspek: string;
-  butir: string[];
-  ekspektasi: string;
-}> = [
-  {
-    aspek: "Berorientasi pelayanan",
-    butir: [
-      "- Memahami dan memenuhi kebutuhan masyarakat",
-      "- Ramah, cekatan, solutif, dan dapat diandalkan",
-      "- Melakukan perbaikan tiada henti",
-    ],
-    ekspektasi:
-      "Dosen dapat berorientasi pelayanan dengan bersikap ramah, cekatan, solutif, dan dapat diandalkan.",
-  },
-  {
-    aspek: "Akuntabel",
-    butir: [
-      "- Melaksanakan tugas dengan jujur, bertanggung jawab, cermat, disiplin, dan berintegritas tinggi",
-      "- Menggunakan kekayaan dan barang milik negara secara bertanggung jawab, efektif, dan efisien",
-      "- Tidak menyalahgunakan kewenangan jabatan",
-    ],
-    ekspektasi:
-      "Dosen dapat berperilaku Akuntabel dengan melaksanakan tugas penuh tanggung jawab, jujur, dan cermat.",
-  },
-  {
-    aspek: "Kompeten",
-    butir: [
-      "- Meningkatkan kompetensi diri untuk menjawab tantangan yang selalu berubah",
-      "- Membantu orang lain belajar",
-      "- Melaksanakan tugas dengan kualitas terbaik",
-    ],
-    ekspektasi:
-      "Dosen dapat berperilaku kompeten dengan mampu meningkatkan kompetensi diri untuk menjawab tantangan yang selalu berubah.",
-  },
-  {
-    aspek: "Harmonis",
-    butir: [
-      "- Menghargai setiap orang apapun latar belakangnya",
-      "- Suka menolong orang lain",
-      "- Membangun lingkungan kerja yang kondusif",
-    ],
-    ekspektasi:
-      "Dosen berperilaku Harmonis dengan menghargai setiap orang apapun latar belakangnya.",
-  },
-  {
-    aspek: "Loyal",
-    butir: [
-      "- Memegang teguh ideologi Pancasila, UUD 1945, setia pada NKRI serta pemerintahan yang sah",
-      "- Menjaga nama baik sesama ASN, Pimpinan, Instansi, dan Negara",
-      "- Menjaga rahasia jabatan dan negara",
-    ],
-    ekspektasi:
-      "Dosen berperilaku Loyal dengan menjaga nama baik sesama ASN, Pimpinan, Instansi, dan Negara.",
-  },
-  {
-    aspek: "Adaptif",
-    butir: [
-      "- Cepat menyesuaikan diri menghadapi perubahan",
-      "- Terus berinovasi dan mengembangkan kreativitas",
-      "- Bertindak proaktif",
-    ],
-    ekspektasi: "Dosen berperilaku Adaptif selalu bertindak proaktif.",
-  },
-  {
-    aspek: "Kolaboratif",
-    butir: [
-      "- Memberi kesempatan kepada berbagai pihak untuk berkontribusi",
-      "- Terbuka dalam bekerja sama untuk menghasilkan nilai tambah",
-      "- Menggerakkan pemanfaatan berbagai sumberdaya untuk tujuan bersama",
-    ],
-    ekspektasi:
-      "Dosen berperilaku Kolaboratif dengan memberi kesempatan kepada berbagai pihak untuk berkontribusi positif.",
-  },
-];
 
 const LAMPIRAN_SKP_SECTIONS = [
   {
@@ -1850,7 +1923,7 @@ export async function generateRencanaSkpPdf(
   const colPerilakuW = Math.floor((CONTENT_W - colNoW) * 0.55);
   const colEkspektasiW = CONTENT_W - colNoW - colPerilakuW;
 
-  BERAKHLAK_ITEMS.forEach((item, idx) => {
+  BERAKHLAK_PERILAKU_ITEMS.forEach((item, idx) => {
     const leftLines: StyledLine[] = [
       { text: item.aspek, bold: true },
       ...item.butir.flatMap((b) =>

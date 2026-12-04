@@ -66,6 +66,39 @@ describe("SKP PDF Generators (Matriks Peran Hasil & Evaluasi Kinerja SKP)", () =
         nip: "920190219870504101",
         role: "Dosen",
       },
+      perilakuKerja: {
+        berorientasiPelayanan: {
+          rating: "Sesuai_Ekspektasi",
+          umpanBalik:
+            "ybs sudah melakukan orientasi pelayanan sesuai dengan ekspektasi.",
+        },
+        akuntabel: {
+          rating: "Sesuai_Ekspektasi",
+          umpanBalik:
+            "ybs bertanggung jawab dalam mengemban tugas pengembangan prodi RPL.",
+        },
+        kompeten: {
+          rating: "Di_Atas_Ekspektasi",
+          umpanBalik:
+            "ybs aktif dalam kegiatan yang mendorong pengembangan pribadi.",
+        },
+        harmonis: {
+          rating: "Sesuai_Ekspektasi",
+          umpanBalik: "ybs menjaga suasana kerja yang harmonis dan kondusif.",
+        },
+        loyal: {
+          rating: "Sesuai_Ekspektasi",
+          umpanBalik: "ybs loyal dan memegang teguh gotong royong.",
+        },
+        adaptif: {
+          rating: "Sesuai_Ekspektasi",
+          umpanBalik: "ybs selalu memiliki inovasi dan bertindak proaktif.",
+        },
+        kolaboratif: {
+          rating: "Sesuai_Ekspektasi",
+          umpanBalik: "ybs selalu berkolaborasi dalam menyelesaikan tugas.",
+        },
+      },
       tickets: [
         {
           kodeTiket: "#TGT-001",
@@ -81,7 +114,16 @@ describe("SKP PDF Generators (Matriks Peran Hasil & Evaluasi Kinerja SKP)", () =
           ratingEkspektasi: "Di_Bawah_Ekspektasi",
           umpanBalikKaprodi:
             "Kaprodi: capaian 12 dari 15 mahasiswa, perlu peningkatan pendampingan.",
-          catatanKaprodi: null,
+          perilakuKerjaRatings: {
+            berorientasiPelayanan: "Di_Atas_Ekspektasi",
+            akuntabel: "Sesuai_Ekspektasi",
+            kompeten: "Di_Bawah_Ekspektasi",
+            harmonis: "Sesuai_Ekspektasi",
+            loyal: "Sesuai_Ekspektasi",
+            adaptif: "Di_Atas_Ekspektasi",
+            kolaboratif: "Sesuai_Ekspektasi",
+          },
+          catatanKaprodi: "CATATAN PENUGASAN TIDAK BOLEH MUNCUL SEBAGAI UMPAN BALIK",
           buktiRingkasan: ["Sertifikat: https://spot.upi.edu/bukti"],
         },
         {
@@ -98,6 +140,15 @@ describe("SKP PDF Generators (Matriks Peran Hasil & Evaluasi Kinerja SKP)", () =
           ratingEkspektasi: "Sesuai_Ekspektasi",
           umpanBalikKaprodi:
             "Kaprodi: jurnal SEICT & TEKMULOGI terbit tepat waktu.",
+          perilakuKerjaRatings: {
+            berorientasiPelayanan: "Sesuai_Ekspektasi",
+            akuntabel: "Sesuai_Ekspektasi",
+            kompeten: "Sesuai_Ekspektasi",
+            harmonis: "Sesuai_Ekspektasi",
+            loyal: "Sesuai_Ekspektasi",
+            adaptif: "Sesuai_Ekspektasi",
+            kolaboratif: "Sesuai_Ekspektasi",
+          },
           catatanKaprodi: null,
           buktiRingkasan: ["Tautan: https://ejournal.upi.edu/index.php/SEICT"],
         },
@@ -111,6 +162,7 @@ describe("SKP PDF Generators (Matriks Peran Hasil & Evaluasi Kinerja SKP)", () =
     expect(parsed.getPageCount()).toBeGreaterThanOrEqual(1);
     const { width, height } = parsed.getPage(0).getSize();
     expect(width).toBeGreaterThan(height); // A4 Landscape
+    expect(parsed.getPageCount()).toBeGreaterThanOrEqual(2);
   });
 
   it("generates a multi-page A4 Landscape PDF for Rencana SKP Dosen (Utama, Tambahan, BerAKHLAK, Lampiran)", async () => {
@@ -121,6 +173,39 @@ describe("SKP PDF Generators (Matriks Peran Hasil & Evaluasi Kinerja SKP)", () =
         namaLengkap: "Hendriyana, S.T., M.Kom.",
         nip: "920190219870504101",
         role: "Dosen",
+      },
+      perilakuKerja: {
+        berorientasiPelayanan: {
+          rating: "Sesuai_Ekspektasi",
+          umpanBalik:
+            "ybs sudah melakukan orientasi pelayanan sesuai dengan ekspektasi.",
+        },
+        akuntabel: {
+          rating: "Sesuai_Ekspektasi",
+          umpanBalik:
+            "ybs bertanggung jawab dalam mengemban tugas pengembangan prodi RPL.",
+        },
+        kompeten: {
+          rating: "Di_Atas_Ekspektasi",
+          umpanBalik:
+            "ybs aktif dalam kegiatan yang mendorong pengembangan pribadi.",
+        },
+        harmonis: {
+          rating: "Sesuai_Ekspektasi",
+          umpanBalik: "ybs menjaga suasana kerja yang harmonis dan kondusif.",
+        },
+        loyal: {
+          rating: "Sesuai_Ekspektasi",
+          umpanBalik: "ybs loyal dan memegang teguh gotong royong.",
+        },
+        adaptif: {
+          rating: "Sesuai_Ekspektasi",
+          umpanBalik: "ybs selalu memiliki inovasi dan bertindak proaktif.",
+        },
+        kolaboratif: {
+          rating: "Sesuai_Ekspektasi",
+          umpanBalik: "ybs selalu berkolaborasi dalam menyelesaikan tugas.",
+        },
       },
       tickets: [
         {
@@ -139,6 +224,15 @@ describe("SKP PDF Generators (Matriks Peran Hasil & Evaluasi Kinerja SKP)", () =
           status: "Ditugaskan",
           ratingEkspektasi: null,
           umpanBalikKaprodi: null,
+          perilakuKerjaRatings: {
+            berorientasiPelayanan: null,
+            akuntabel: null,
+            kompeten: null,
+            harmonis: null,
+            loyal: null,
+            adaptif: null,
+            kolaboratif: null,
+          },
           catatanKaprodi: "Setiap Dosen PA membimbing 15 mahasiswa berprestasi.",
           buktiRingkasan: [],
         },
@@ -157,6 +251,15 @@ describe("SKP PDF Generators (Matriks Peran Hasil & Evaluasi Kinerja SKP)", () =
           status: "Ditugaskan",
           ratingEkspektasi: null,
           umpanBalikKaprodi: null,
+          perilakuKerjaRatings: {
+            berorientasiPelayanan: null,
+            akuntabel: null,
+            kompeten: null,
+            harmonis: null,
+            loyal: null,
+            adaptif: null,
+            kolaboratif: null,
+          },
           catatanKaprodi: null,
           buktiRingkasan: [],
         },

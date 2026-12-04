@@ -2,12 +2,15 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { TARGETS_QUERY_KEY } from "@/modules/target";
+import type { SaveEvaluasiPerilakuSkpInput } from "@/modules/target/perilaku-kerja";
 import {
   createBatchTicketsApi,
   createTicketApi,
   evaluateTicketApi,
+  fetchEvaluasiPerilakuSkpApi,
   fetchTicketByIdApi,
   fetchTicketsApi,
+  saveEvaluasiPerilakuSkpApi,
   submitTicketBuktiApi,
   updateTicketSuratTugasApi,
   verifyBuktiItemApi,
@@ -122,6 +125,34 @@ export function useUpdateSuratTugas(ticketId: string) {
       updateTicketSuratTugasApi(ticketId, fileSuratTugas),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: TICKETS_QUERY_KEY });
+    },
+  });
+}
+
+export const PERILAKU_SKP_QUERY_KEY = ["skp-perilaku"] as const;
+
+export function useEvaluasiPerilakuSkp(dosenId: string | null, tahun?: number) {
+  return useQuery({
+    queryKey: [...PERILAKU_SKP_QUERY_KEY, dosenId ?? "", tahun ?? ""],
+    queryFn: () => fetchEvaluasiPerilakuSkpApi(dosenId!, tahun),
+    enabled: Boolean(dosenId && dosenId !== "ALL"),
+  });
+}
+
+export function useSaveEvaluasiPerilakuSkp() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (input: SaveEvaluasiPerilakuSkpInput) =>
+      saveEvaluasiPerilakuSkpApi(input),
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({
+        queryKey: [
+          ...PERILAKU_SKP_QUERY_KEY,
+          variables.dosenId,
+          variables.tahun,
+        ],
+      });
     },
   });
 }

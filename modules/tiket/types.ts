@@ -26,6 +26,34 @@ export const RATING_EKSPEKTASI_VALUES = [
 
 export type RatingEkspektasiType = (typeof RATING_EKSPEKTASI_VALUES)[number];
 
+export const PERILAKU_KERJA_ASPECTS = [
+  { key: "berorientasiPelayanan", label: "Berorientasi Pelayanan" },
+  { key: "akuntabel", label: "Akuntabel" },
+  { key: "kompeten", label: "Kompeten" },
+  { key: "harmonis", label: "Harmonis" },
+  { key: "loyal", label: "Loyal" },
+  { key: "adaptif", label: "Adaptif" },
+  { key: "kolaboratif", label: "Kolaboratif" },
+] as const;
+
+export type PerilakuKerjaAspectKey =
+  (typeof PERILAKU_KERJA_ASPECTS)[number]["key"];
+
+export type PerilakuKerjaRatings = Record<
+  PerilakuKerjaAspectKey,
+  RatingEkspektasiType | null
+>;
+
+export const EMPTY_PERILAKU_KERJA_RATINGS: PerilakuKerjaRatings = {
+  berorientasiPelayanan: null,
+  akuntabel: null,
+  kompeten: null,
+  harmonis: null,
+  loyal: null,
+  adaptif: null,
+  kolaboratif: null,
+};
+
 export const RATING_EKSPEKTASI_META: Record<
   RatingEkspektasiType,
   { label: string; score: 1 | 2 | 3; shortLabel: string }
@@ -97,6 +125,7 @@ export interface TicketItem {
   kuantitasDitugaskan: number;
   realisasiKuantitas?: number | null;
   ratingEkspektasi?: RatingEkspektasiType | null;
+  perilakuKerjaRatings?: PerilakuKerjaRatings;
   umpanBalikKaprodi?: string | null;
   tanggalEvaluasi?: string | null;
   progresSubmisiCount: number;

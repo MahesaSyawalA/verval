@@ -66,12 +66,12 @@ export function ModalForm({
           </button>
         </div>
 
-        <div className="py-5 overflow-y-auto flex-1">{children}</div>
+        <div className="py-5 overflow-y-auto flex-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {children}
+        </div>
 
         {footer && (
-          <div className="flex items-center justify-end gap-3 pt-4 border-t border-border-soft">
-            {footer}
-          </div>
+          <div className="pt-4 border-t border-border-soft">{footer}</div>
         )}
       </div>
     </div>

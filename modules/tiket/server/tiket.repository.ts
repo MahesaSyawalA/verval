@@ -86,6 +86,15 @@ function mapTicketRecord(record: RawTicketRecord): TicketItem {
     kuantitasDitugaskan: record.kuantitas_ditugaskan,
     realisasiKuantitas: record.realisasi_kuantitas ?? null,
     ratingEkspektasi: record.rating_ekspektasi ?? null,
+    perilakuKerjaRatings: {
+      berorientasiPelayanan: record.perilaku_berorientasi_pelayanan ?? null,
+      akuntabel: record.perilaku_akuntabel ?? null,
+      kompeten: record.perilaku_kompeten ?? null,
+      harmonis: record.perilaku_harmonis ?? null,
+      loyal: record.perilaku_loyal ?? null,
+      adaptif: record.perilaku_adaptif ?? null,
+      kolaboratif: record.perilaku_kolaboratif ?? null,
+    },
     umpanBalikKaprodi: record.umpan_balik_kaprodi ?? null,
     tanggalEvaluasi: record.tanggal_evaluasi
       ? record.tanggal_evaluasi.toISOString()
@@ -529,6 +538,15 @@ export async function saveTicketEvaluationRecord(
   params: {
     realisasiKuantitas: number;
     ratingEkspektasi: RatingEkspektasiType;
+    perilakuKerjaRatings: {
+      berorientasiPelayanan: RatingEkspektasiType | null;
+      akuntabel: RatingEkspektasiType | null;
+      kompeten: RatingEkspektasiType | null;
+      harmonis: RatingEkspektasiType | null;
+      loyal: RatingEkspektasiType | null;
+      adaptif: RatingEkspektasiType | null;
+      kolaboratif: RatingEkspektasiType | null;
+    };
     umpanBalikKaprodi: string;
     aktorId: string;
     historyLabel: string;
@@ -548,6 +566,14 @@ export async function saveTicketEvaluationRecord(
       data: {
         realisasi_kuantitas: params.realisasiKuantitas,
         rating_ekspektasi: params.ratingEkspektasi,
+        perilaku_berorientasi_pelayanan:
+          params.perilakuKerjaRatings.berorientasiPelayanan,
+        perilaku_akuntabel: params.perilakuKerjaRatings.akuntabel,
+        perilaku_kompeten: params.perilakuKerjaRatings.kompeten,
+        perilaku_harmonis: params.perilakuKerjaRatings.harmonis,
+        perilaku_loyal: params.perilakuKerjaRatings.loyal,
+        perilaku_adaptif: params.perilakuKerjaRatings.adaptif,
+        perilaku_kolaboratif: params.perilakuKerjaRatings.kolaboratif,
         umpan_balik_kaprodi: params.umpanBalikKaprodi,
         tanggal_evaluasi: new Date(),
       },

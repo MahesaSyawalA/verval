@@ -1,6 +1,6 @@
 "use client";
 
-import { FileDown, Plus } from "lucide-react";
+import { FileDown, Pencil, Plus } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { PageHeader } from "@/components/layout";
@@ -16,7 +16,7 @@ import {
 } from "@/components/ui";
 import { cn, getInitials } from "@/lib/utils";
 import { useTargets } from "@/modules/target";
-import { useTickets } from "../hooks/use-tickets";
+import { useEvaluasiPerilakuSkp, useTickets } from "../hooks/use-tickets";
 import { formatTargetQuantity, isAccumulativeSatuan } from "../satuan";
 import {
   RATING_EKSPEKTASI_META,
@@ -24,6 +24,7 @@ import {
   type StatusTiketType,
 } from "../types";
 import { CreateTicketModal } from "./create-ticket-modal";
+import { PerilakuSkpModal } from "./perilaku-skp-modal";
 import { TicketStatusWithSteps } from "./ticket-status-steps";
 
 export interface KaprodiTicketListProps {
@@ -53,12 +54,47 @@ export function KaprodiTicketList({ userFullName }: KaprodiTicketListProps) {
   const [dosenFilter, setDosenFilter] = useState<string>("ALL");
   const [search, setSearch] = useState<string>("");
   const [createOpen, setCreateOpen] = useState(false);
+  const [perilakuModalMode, setPerilakuModalMode] = useState<
+    null | "openPdfAfterSave" | "editOnly"
+  >(null);
 
   const { data, isLoading, isError, error, refetch } = useTickets();
   const { data: targets = [], isLoading: isLoadingTargets } = useTargets();
 
   const allTickets = useMemo(() => data?.data ?? [], [data?.data]);
   const dosenOptions = data?.dosenOptions ?? [];
+
+  const selectedDosen = useMemo(
+    () => dosenOptions.find((d) => d.id === dosenFilter) ?? null,
+    [dosenOptions, dosenFilter],
+  );
+  const selectedDosenYear = useMemo(() => {
+    if (dosenFilter === "ALL") return new Date().getFullYear();
+    return (
+      allTickets.find((t) => t.dosenId === dosenFilter)?.tahunTarget ??
+      new Date().getFullYear()
+    );
+  }, [allTickets, dosenFilter]);
+
+  const { data: perilakuStatus, isFetching: isCheckingPerilaku } =
+    useEvaluasiPerilakuSkp(
+      dosenFilter !== "ALL" ? dosenFilter : null,
+      selectedDosenYear,
+    );
+
+  function openEvaluasiPdf(dosenId: string, tahun: number) {
+    const url = `/api/skp/evaluasi-pdf?dosenId=${encodeURIComponent(dosenId)}&tahun=${tahun}`;
+    window.open(url, "_blank", "noopener,noreferrer");
+  }
+
+  function handleEvaluasiPdfClick() {
+    if (dosenFilter === "ALL") return;
+    if (perilakuStatus?.hasEvaluated) {
+      openEvaluasiPdf(dosenFilter, selectedDosenYear);
+    } else {
+      setPerilakuModalMode("openPdfAfterSave");
+    }
+  }
 
   const statusCounts = useMemo(() => {
     const counts: Record<string, number> = { ALL: allTickets.length };
@@ -202,23 +238,39 @@ export function KaprodiTicketList({ userFullName }: KaprodiTicketListProps) {
                 <span>Rencana SKP (PDF)</span>
               </a>
             )}
-            <a
-              href={
-                dosenFilter !== "ALL"
-                  ? `/api/skp/evaluasi-pdf?dosenId=${encodeURIComponent(dosenFilter)}`
-                  : "/api/skp/matriks-pdf"
-              }
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex h-11 items-center gap-2 rounded-2xl border border-border-default bg-card px-4 text-body-sm font-semibold text-ink hover:bg-primary-50 hover:text-brand transition-colors"
-            >
-              <FileDown className="h-4 w-4" />
-              <span>
-                {dosenFilter !== "ALL"
-                  ? "Evaluasi SKP (PDF)"
-                  : "Matriks Peran Hasil (PDF)"}
-              </span>
-            </a>
+            {dosenFilter !== "ALL" ? (
+              <>
+                <button
+                  type="button"
+                  disabled={isCheckingPerilaku}
+                  onClick={handleEvaluasiPdfClick}
+                  className="inline-flex h-11 items-center gap-2 rounded-2xl border border-border-default bg-card px-4 text-body-sm font-semibold text-ink hover:bg-primary-50 hover:text-brand transition-colors cursor-pointer disabled:opacity-60"
+                >
+                  <FileDown className="h-4 w-4" />
+                  <span>Evaluasi SKP (PDF)</span>
+                </button>
+                {perilakuStatus?.hasEvaluated && (
+                  <button
+                    type="button"
+                    onClick={() => setPerilakuModalMode("editOnly")}
+                    className="inline-flex h-11 items-center gap-2 rounded-2xl border border-border-default bg-card px-3.5 text-body-sm font-semibold text-ink-muted hover:bg-primary-50 hover:text-brand transition-colors cursor-pointer"
+                  >
+                    <Pencil className="h-3.5 w-3.5" />
+                    <span>Ubah Perilaku Kerja</span>
+                  </button>
+                )}
+              </>
+            ) : (
+              <a
+                href="/api/skp/matriks-pdf"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex h-11 items-center gap-2 rounded-2xl border border-border-default bg-card px-4 text-body-sm font-semibold text-ink hover:bg-primary-50 hover:text-brand transition-colors"
+              >
+                <FileDown className="h-4 w-4" />
+                <span>Matriks Peran Hasil (PDF)</span>
+              </a>
+            )}
             <Button
               variant="primary"
               size="md"
@@ -408,6 +460,32 @@ export function KaprodiTicketList({ userFullName }: KaprodiTicketListProps) {
         isLoadingTargets={isLoadingTargets}
         isLoadingDosen={isLoading}
       />
+
+      {selectedDosen && (
+        <PerilakuSkpModal
+          key={
+            perilakuModalMode
+              ? `perilaku-${selectedDosen.id}-${selectedDosenYear}-${perilakuStatus?.data?.updatedAt ?? "new"}-${perilakuModalMode}`
+              : "perilaku-closed"
+          }
+          isOpen={perilakuModalMode !== null}
+          onClose={() => setPerilakuModalMode(null)}
+          dosenId={selectedDosen.id}
+          dosenNama={selectedDosen.namaLengkap}
+          tahun={selectedDosenYear}
+          initialRecord={perilakuStatus?.data ?? null}
+          submitLabel={
+            perilakuModalMode === "openPdfAfterSave"
+              ? "Simpan & Buka PDF"
+              : "Simpan Perubahan"
+          }
+          onSaved={() => {
+            if (perilakuModalMode === "openPdfAfterSave") {
+              openEvaluasiPdf(selectedDosen.id, selectedDosenYear);
+            }
+          }}
+        />
+      )}
     </div>
   );
 }

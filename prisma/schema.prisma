@@ -119,6 +119,9 @@ model users {
   dokumentasi     dokumentasi[]
   notifikasi      notifikasi[]
 
+  evaluasi_perilaku_dosen     evaluasi_perilaku_skp[] @relation("EvaluasiPerilakuDosen")
+  evaluasi_perilaku_evaluator evaluasi_perilaku_skp[] @relation("EvaluasiPerilakuEvaluator")
+
   sso_auth_codes     sso_auth_codes[]
   sso_refresh_tokens sso_refresh_tokens[]
 }
@@ -156,22 +159,29 @@ model format_bukti {
 }
 
 model tiket_penugasan {
-  id                   String            @id @default(uuid()) @db.Char(36)
-  target_id            String            @db.Char(36)
-  kode_tiket           String            @unique @db.VarChar(50)
-  kuantitas_ditugaskan Int
-  realisasi_kuantitas  Int?
-  rating_ekspektasi    RatingEkspektasi?
-  umpan_balik_kaprodi  String?           @db.Text
-  tanggal_evaluasi     DateTime?
-  tenggat_waktu        DateTime          @db.Date
-  prioritas            PrioritasTiket    @default(Normal)
-  is_reminder_active   Boolean           @default(true)
-  status               StatusTiket       @default(Ditugaskan)
-  catatan_kaprodi      String?           @db.Text
-  file_surat_tugas     String?           @db.VarChar(255)
-  tanggal_dibuat       DateTime          @default(now())
-  dosen_id             String            @db.Char(36)
+  id                              String            @id @default(uuid()) @db.Char(36)
+  target_id                       String            @db.Char(36)
+  kode_tiket                      String            @unique @db.VarChar(50)
+  kuantitas_ditugaskan            Int
+  realisasi_kuantitas             Int?
+  rating_ekspektasi               RatingEkspektasi?
+  perilaku_berorientasi_pelayanan RatingEkspektasi?
+  perilaku_akuntabel              RatingEkspektasi?
+  perilaku_kompeten               RatingEkspektasi?
+  perilaku_harmonis               RatingEkspektasi?
+  perilaku_loyal                  RatingEkspektasi?
+  perilaku_adaptif                RatingEkspektasi?
+  perilaku_kolaboratif            RatingEkspektasi?
+  umpan_balik_kaprodi             String?           @db.Text
+  tanggal_evaluasi                DateTime?
+  tenggat_waktu                   DateTime          @db.Date
+  prioritas                       PrioritasTiket    @default(Normal)
+  is_reminder_active              Boolean           @default(true)
+  status                          StatusTiket       @default(Ditugaskan)
+  catatan_kaprodi                 String?           @db.Text
+  file_surat_tugas                String?           @db.VarChar(255)
+  tanggal_dibuat                  DateTime          @default(now())
+  dosen_id                        String            @db.Char(36)
 
   master_target master_target   @relation(fields: [target_id], references: [id], onDelete: Restrict)
   dosen         users           @relation(fields: [dosen_id], references: [id], onDelete: Restrict)
@@ -181,6 +191,37 @@ model tiket_penugasan {
   @@index([target_id])
   @@index([dosen_id])
   @@index([status])
+}
+
+model evaluasi_perilaku_skp {
+  model evaluasi_perilaku_skp {
+  id                                 String           @id @default(uuid()) @db.Char(36)
+  dosen_id                           String           @db.Char(36)
+  tahun                              Int              @db.Year
+  evaluator_id                       String           @db.Char(36)
+  rating_berorientasi_pelayanan      RatingEkspektasi
+  umpan_balik_berorientasi_pelayanan String           @db.Text
+  rating_akuntabel                   RatingEkspektasi
+  umpan_balik_akuntabel              String           @db.Text
+  rating_kompeten                    RatingEkspektasi
+  umpan_balik_kompeten               String           @db.Text
+  rating_harmonis                    RatingEkspektasi
+  umpan_balik_harmonis               String           @db.Text
+  rating_loyal                       RatingEkspektasi
+  umpan_balik_loyal                  String           @db.Text
+  rating_adaptif                     RatingEkspektasi
+  umpan_balik_adaptif                String           @db.Text
+  rating_kolaboratif                 RatingEkspektasi
+  umpan_balik_kolaboratif            String           @db.Text
+  created_at                         DateTime         @default(now())
+  updated_at                         DateTime         @updatedAt
+
+  dosen     users @relation("EvaluasiPerilakuDosen", fields: [dosen_id], references: [id], onDelete: Cascade)
+  evaluator users @relation("EvaluasiPerilakuEvaluator", fields: [evaluator_id], references: [id], onDelete: Restrict)
+
+  @@unique([dosen_id, tahun])
+  @@index([tahun])
+  @@index([evaluator_id])
 }
 
 model isian_bukti {

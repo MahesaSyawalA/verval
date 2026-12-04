@@ -1,6 +1,10 @@
 import { apiFetch } from "@/lib/http";
 import { uploadStoredFile } from "@/lib/upload-client";
 import type {
+  EvaluasiPerilakuSkpRecord,
+  SaveEvaluasiPerilakuSkpInput,
+} from "@/modules/target/perilaku-kerja";
+import type {
   CreateBatchTiketInput,
   CreateTiketInput,
   EvaluateTiketInput,
@@ -119,4 +123,33 @@ export async function updateTicketSuratTugasApi(
     method: "PATCH",
     body: JSON.stringify({ fileSuratTugas }),
   });
+}
+
+export interface EvaluasiPerilakuSkpResponse {
+  data: EvaluasiPerilakuSkpRecord | null;
+  hasEvaluated: boolean;
+  tahun: number;
+}
+
+export async function fetchEvaluasiPerilakuSkpApi(
+  dosenId: string,
+  tahun?: number,
+): Promise<EvaluasiPerilakuSkpResponse> {
+  const qs = new URLSearchParams({ dosenId });
+  if (tahun) qs.set("tahun", String(tahun));
+  return apiFetch<EvaluasiPerilakuSkpResponse>(
+    `/api/skp/perilaku?${qs.toString()}`,
+  );
+}
+
+export async function saveEvaluasiPerilakuSkpApi(
+  input: SaveEvaluasiPerilakuSkpInput,
+): Promise<{ data: EvaluasiPerilakuSkpRecord; hasEvaluated: boolean }> {
+  return apiFetch<{ data: EvaluasiPerilakuSkpRecord; hasEvaluated: boolean }>(
+    "/api/skp/perilaku",
+    {
+      method: "PUT",
+      body: JSON.stringify(input),
+    },
+  );
 }

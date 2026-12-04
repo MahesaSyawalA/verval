@@ -102,6 +102,7 @@ function createInMemoryTicketDeps(
         ...current,
         realisasiKuantitas: params.realisasiKuantitas,
         ratingEkspektasi: params.ratingEkspektasi,
+        perilakuKerjaRatings: params.perilakuKerjaRatings,
         umpanBalikKaprodi: params.umpanBalikKaprodi,
         tanggalEvaluasi: new Date().toISOString(),
         progresSubmisiCount: params.realisasiKuantitas,
@@ -285,6 +286,15 @@ describe("Tiket Penugasan & Status State Machine (Phase 04)", () => {
         {
           realisasiKuantitas: 12,
           umpanBalikKaprodi: "Capaian 12 dari 15 mahasiswa berprestasi.",
+          perilakuKerjaRatings: {
+            berorientasiPelayanan: "Sesuai_Ekspektasi",
+            akuntabel: "Sesuai_Ekspektasi",
+            kompeten: "Sesuai_Ekspektasi",
+            harmonis: "Sesuai_Ekspektasi",
+            loyal: "Sesuai_Ekspektasi",
+            adaptif: "Sesuai_Ekspektasi",
+            kolaboratif: "Sesuai_Ekspektasi",
+          },
         },
         { id: "dosen-hendri", role: "Dosen" },
         deps,
@@ -297,6 +307,15 @@ describe("Tiket Penugasan & Status State Machine (Phase 04)", () => {
         realisasiKuantitas: 12,
         umpanBalikKaprodi:
           "Kaprodi: capaian 12 dari 15 mahasiswa, perlu peningkatan pendampingan.",
+        perilakuKerjaRatings: {
+          berorientasiPelayanan: "Di_Atas_Ekspektasi",
+          akuntabel: "Sesuai_Ekspektasi",
+          kompeten: "Di_Bawah_Ekspektasi",
+          harmonis: "Sesuai_Ekspektasi",
+          loyal: "Sesuai_Ekspektasi",
+          adaptif: "Di_Atas_Ekspektasi",
+          kolaboratif: "Sesuai_Ekspektasi",
+        },
       },
       { id: "kaprodi-1", role: "Kaprodi" },
       deps,
@@ -305,5 +324,11 @@ describe("Tiket Penugasan & Status State Machine (Phase 04)", () => {
     expect(evaluated.realisasiKuantitas).toBe(12);
     expect(evaluated.ratingEkspektasi).toBe("Di_Bawah_Ekspektasi");
     expect(evaluated.umpanBalikKaprodi).toContain("12 dari 15");
+    expect(evaluated.perilakuKerjaRatings?.berorientasiPelayanan).toBe(
+      "Di_Atas_Ekspektasi",
+    );
+    expect(evaluated.perilakuKerjaRatings?.kompeten).toBe(
+      "Di_Bawah_Ekspektasi",
+    );
   });
 });

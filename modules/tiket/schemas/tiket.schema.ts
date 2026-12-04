@@ -88,6 +88,15 @@ export const evaluateTiketSchema = z.object({
     .int("Realisasi kuantitas harus bilangan bulat.")
     .min(0, "Realisasi kuantitas minimal 0."),
   ratingEkspektasi: z.enum(RATING_EKSPEKTASI_VALUES).optional(),
+  perilakuKerjaRatings: z.object({
+    berorientasiPelayanan: z.enum(RATING_EKSPEKTASI_VALUES).nullable(),
+    akuntabel: z.enum(RATING_EKSPEKTASI_VALUES).nullable(),
+    kompeten: z.enum(RATING_EKSPEKTASI_VALUES).nullable(),
+    harmonis: z.enum(RATING_EKSPEKTASI_VALUES).nullable(),
+    loyal: z.enum(RATING_EKSPEKTASI_VALUES).nullable(),
+    adaptif: z.enum(RATING_EKSPEKTASI_VALUES).nullable(),
+    kolaboratif: z.enum(RATING_EKSPEKTASI_VALUES).nullable(),
+  }),
   umpanBalikKaprodi: z
     .string()
     .trim()

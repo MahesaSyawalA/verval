@@ -1,8 +1,10 @@
 import { db } from "@/lib/db";
+import type { PerilakuKerjaEvaluationMap } from "../perilaku-kerja";
 import type {
   JenisHasilSkpType,
   KategoriTargetType,
 } from "../types";
+import { findEvaluasiPerilakuSkp } from "./perilaku-skp.repository";
 
 export interface MatriksPeranHasilRow {
   kodeTarget: string;
@@ -38,6 +40,15 @@ export interface EvaluasiSkpTicketRow {
     | "Sesuai_Ekspektasi"
     | "Di_Atas_Ekspektasi"
     | null;
+  perilakuKerjaRatings: {
+    berorientasiPelayanan: "Di_Bawah_Ekspektasi" | "Sesuai_Ekspektasi" | "Di_Atas_Ekspektasi" | null;
+    akuntabel: "Di_Bawah_Ekspektasi" | "Sesuai_Ekspektasi" | "Di_Atas_Ekspektasi" | null;
+    kompeten: "Di_Bawah_Ekspektasi" | "Sesuai_Ekspektasi" | "Di_Atas_Ekspektasi" | null;
+    harmonis: "Di_Bawah_Ekspektasi" | "Sesuai_Ekspektasi" | "Di_Atas_Ekspektasi" | null;
+    loyal: "Di_Bawah_Ekspektasi" | "Sesuai_Ekspektasi" | "Di_Atas_Ekspektasi" | null;
+    adaptif: "Di_Bawah_Ekspektasi" | "Sesuai_Ekspektasi" | "Di_Atas_Ekspektasi" | null;
+    kolaboratif: "Di_Bawah_Ekspektasi" | "Sesuai_Ekspektasi" | "Di_Atas_Ekspektasi" | null;
+  };
   umpanBalikKaprodi: string | null;
   catatanKaprodi: string | null;
   buktiRingkasan: string[];
@@ -57,6 +68,7 @@ export interface EvaluasiSkpDosenData {
     role: string;
   };
   tickets: EvaluasiSkpTicketRow[];
+  perilakuKerja?: PerilakuKerjaEvaluationMap | null;
 }
 
 export async function fetchMatriksPeranHasilData(
@@ -157,9 +169,12 @@ export async function fetchEvaluasiSkpDosenData(
       avgOrg >= 2.5 ? "ISTIMEWA" : avgOrg >= 1.5 ? "BAIK" : "BUTUH PERBAIKAN";
   }
 
+  const perilakuRecord = await findEvaluasiPerilakuSkp(dosenId, resolvedYear);
+
   return {
     tahun: resolvedYear,
     capaianOrganisasi,
+    perilakuKerja: perilakuRecord?.items ?? null,
     dosen: {
       id: dosen.id,
       namaLengkap: dosen.nama_lengkap,
@@ -194,6 +209,15 @@ export async function fetchEvaluasiSkpDosenData(
         satuan: tk.master_target.satuan,
         status: tk.status,
         ratingEkspektasi: tk.rating_ekspektasi ?? null,
+        perilakuKerjaRatings: {
+          berorientasiPelayanan: tk.perilaku_berorientasi_pelayanan ?? null,
+          akuntabel: tk.perilaku_akuntabel ?? null,
+          kompeten: tk.perilaku_kompeten ?? null,
+          harmonis: tk.perilaku_harmonis ?? null,
+          loyal: tk.perilaku_loyal ?? null,
+          adaptif: tk.perilaku_adaptif ?? null,
+          kolaboratif: tk.perilaku_kolaboratif ?? null,
+        },
         umpanBalikKaprodi: tk.umpan_balik_kaprodi ?? null,
         catatanKaprodi: tk.catatan_kaprodi ?? null,
         buktiRingkasan,
