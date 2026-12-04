@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import {
   CalendarCheck,
   CheckCircle2,
@@ -26,25 +27,39 @@ import type {
   DashboardTicketSummaryRow,
   DosenDashboardData,
 } from "../types";
+import { SkpOverviewSection } from "./skp-overview-section";
 
 export interface DosenDashboardViewProps {
   initialData: DosenDashboardData;
 }
 
 export function DosenDashboardView({ initialData }: DosenDashboardViewProps) {
-  const { data = initialData } = useDosenDashboard(initialData);
+  const [selectedYear, setSelectedYear] = useState<string>("Semua");
+  const numericYear =
+    selectedYear === "Semua" ? undefined : Number(selectedYear);
+  const { data = initialData, isFetching } = useDosenDashboard(
+    initialData,
+    numericYear,
+  );
 
   const columns: DataTableColumn<DashboardTicketSummaryRow>[] = [
     {
       key: "namaTarget",
       header: "Target",
       render: (row) => (
-        <Link
-          href={`/tiket/${row.id}`}
-          className="font-semibold text-body-sm text-ink hover:text-brand transition-colors"
-        >
-          {row.namaTarget}
-        </Link>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {row.kategoriTarget && (
+            <span className="rounded-full bg-primary-50 px-2 py-0.5 text-[10px] font-bold text-brand">
+              {row.kategoriTarget}
+            </span>
+          )}
+          <Link
+            href={`/tiket/${row.id}`}
+            className="font-semibold text-body-sm text-ink hover:text-brand transition-colors"
+          >
+            {row.namaTarget}
+          </Link>
+        </div>
       ),
     },
     {
@@ -70,6 +85,17 @@ export function DosenDashboardView({ initialData }: DosenDashboardViewProps) {
 
   return (
     <div className="space-y-6">
+      {/* Ringkasan Kinerja SKP Saya (IKU/IKK/IKF/IKP) + Filter Tahun */}
+      <SkpOverviewSection
+        title="Ringkasan Kinerja SKP Saya"
+        selectedYear={selectedYear}
+        availableYears={data.availableYears}
+        onYearChange={setSelectedYear}
+        categories={data.skpCategories}
+        evaluasi={data.skpEvaluasi}
+        isFetching={isFetching}
+      />
+
       {/* Row 1: 4 StatCards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard

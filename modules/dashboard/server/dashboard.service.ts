@@ -1,11 +1,17 @@
 import { getInitials } from "@/lib/utils";
-import type { StatusTiketType } from "@/modules/tiket";
+import {
+  KATEGORI_TARGET_VALUES,
+  type KategoriTargetType,
+} from "@/modules/target";
+import type { RatingEkspektasiType, StatusTiketType } from "@/modules/tiket";
 import type {
   DashboardTicketSummaryRow,
   DosenActionItem,
   DosenDashboardData,
   DosenRankingItem,
   KaprodiDashboardData,
+  SkpCategorySummaryItem,
+  SkpEvaluasiSummary,
 } from "../types";
 import {
   achievedUnits,
@@ -31,7 +37,15 @@ type TicketRow = MetricTicket & {
   id: string;
   kode_tiket: string;
   prioritas: string;
-  master_target: { nama_target: string; satuan: string };
+  realisasi_kuantitas?: number | null;
+  rating_ekspektasi?: RatingEkspektasiType | null;
+  master_target: {
+    id: string;
+    nama_target: string;
+    satuan: string;
+    tahun: number;
+    kategori: KategoriTargetType;
+  };
   dosen: { nama_lengkap: string };
 };
 
@@ -39,24 +53,108 @@ function percentOf(part: number, total: number): number {
   return total > 0 ? Math.round((part / total) * 100) : 0;
 }
 
+function buildSkpEvaluasiSummary(tickets: TicketRow[]): SkpEvaluasiSummary {
+  let diAtasCount = 0;
+  let sesuaiCount = 0;
+  let diBawahCount = 0;
+
+  for (const t of tickets) {
+    if (t.rating_ekspektasi === "Di_Atas_Ekspektasi") diAtasCount += 1;
+    else if (t.rating_ekspektasi === "Sesuai_Ekspektasi") sesuaiCount += 1;
+    else if (t.rating_ekspektasi === "Di_Bawah_Ekspektasi") diBawahCount += 1;
+  }
+
+  return {
+    evaluatedCount: diAtasCount + sesuaiCount + diBawahCount,
+    totalCount: tickets.length,
+    diAtasCount,
+    sesuaiCount,
+    diBawahCount,
+  };
+}
+
+function buildSkpCategoriesSummary(
+  tickets: TicketRow[],
+  now: Date,
+  targetCountByCategory?: Record<KategoriTargetType, number>,
+): SkpCategorySummaryItem[] {
+  return KATEGORI_TARGET_VALUES.map((kategori) => {
+    const catTickets = tickets.filter(
+      (t) => (t.master_target.kategori ?? "IKU") === kategori,
+    );
+    const tercapaiCount = countAt(catTickets, now, now, "Tercapai");
+    const totalTarget =
+      targetCountByCategory?.[kategori] ??
+      new Set(catTickets.map((t) => t.master_target.id)).size;
+
+    return {
+      kategori,
+      totalTarget,
+      totalTiket: catTickets.length,
+      tercapaiCount,
+      capaianPersen: kpiAt(catTickets, now, now),
+    };
+  });
+}
+
 function toSummaryRow(t: TicketRow, now: Date): DashboardTicketSummaryRow {
+  const achieved =
+    t.realisasi_kuantitas !== null && t.realisasi_kuantitas !== undefined
+      ? t.realisasi_kuantitas
+      : achievedUnits(t, now, now);
   return {
     id: t.id,
     kodeTiket: t.kode_tiket,
+    kategoriTarget: t.master_target.kategori,
     namaTarget: t.master_target.nama_target,
-    kuantitasLabel: `${achievedUnits(t, now, now)} / ${t.kuantitas_ditugaskan} ${t.master_target.satuan}`,
+    kuantitasLabel: `${achieved.toLocaleString("id-ID")} / ${t.kuantitas_ditugaskan.toLocaleString("id-ID")} ${t.master_target.satuan}`,
     dosenNama: t.dosen.nama_lengkap,
     tenggatWaktu: shortDate(t.tenggat_waktu),
     status: t.status as StatusTiketType,
+    ratingEkspektasi: t.rating_ekspektasi ?? null,
   };
 }
 
 export async function getKaprodiDashboardSummary(
   now: Date = new Date(),
+  tahunFilter?: number,
 ): Promise<KaprodiDashboardData> {
-  const { tickets: rawTickets, dosens } =
+  const { targets: allTargets, tickets: rawTickets, dosens } =
     await fetchAllTargetsAndTicketsForDashboard();
-  const tickets = rawTickets as unknown as TicketRow[];
+  const allTicketRows = rawTickets as unknown as TicketRow[];
+
+  const availableYears = Array.from(
+    new Set<number>([
+      now.getFullYear(),
+      ...allTargets.map((t) => t.tahun),
+      ...allTicketRows.map((t) => t.master_target.tahun),
+    ]),
+  ).sort((a, b) => b - a);
+
+  const targets = tahunFilter
+    ? allTargets.filter((t) => t.tahun === tahunFilter)
+    : allTargets;
+  const tickets = tahunFilter
+    ? allTicketRows.filter((t) => t.master_target.tahun === tahunFilter)
+    : allTicketRows;
+
+  const targetCountByCategory: Record<KategoriTargetType, number> = {
+    IKU: 0,
+    IKK: 0,
+    IKF: 0,
+    IKP: 0,
+  };
+  for (const t of targets) {
+    const k = (t.kategori ?? "IKU") as KategoriTargetType;
+    targetCountByCategory[k] = (targetCountByCategory[k] ?? 0) + 1;
+  }
+
+  const skpCategories = buildSkpCategoriesSummary(
+    tickets,
+    now,
+    targetCountByCategory,
+  );
+  const skpEvaluasi = buildSkpEvaluasiSummary(tickets);
   const prevMonthEnd = endOfPreviousMonth(now);
 
   const totalTickets = tickets.length;
@@ -137,6 +235,10 @@ export async function getKaprodiDashboardSummary(
     );
 
   return {
+    tahunAktif: tahunFilter ?? null,
+    availableYears,
+    skpCategories,
+    skpEvaluasi,
     stats: {
       targetTercapaiLabel: `${tercapaiCount}/${totalTickets}`,
       targetTercapaiDelta: formatSigned(
@@ -208,13 +310,28 @@ export async function getKaprodiDashboardSummary(
 export async function getDosenDashboardSummary(
   dosenId: string,
   now: Date = new Date(),
+  tahunFilter?: number,
 ): Promise<DosenDashboardData> {
   const {
     tickets: rawTickets,
     pesertaRapatList,
     prodiTickets,
   } = await fetchDosenPersonalDashboardRecords(dosenId);
-  const tickets = rawTickets as unknown as TicketRow[];
+  const allTicketRows = rawTickets as unknown as TicketRow[];
+
+  const availableYears = Array.from(
+    new Set<number>([
+      now.getFullYear(),
+      ...allTicketRows.map((t) => t.master_target.tahun),
+    ]),
+  ).sort((a, b) => b - a);
+
+  const tickets = tahunFilter
+    ? allTicketRows.filter((t) => t.master_target.tahun === tahunFilter)
+    : allTicketRows;
+
+  const skpCategories = buildSkpCategoriesSummary(tickets, now);
+  const skpEvaluasi = buildSkpEvaluasiSummary(tickets);
   const prevMonthEnd = endOfPreviousMonth(now);
 
   const totalTugas = existingCountAt(tickets, now, now);
@@ -298,6 +415,10 @@ export async function getDosenDashboardSummary(
   }
 
   return {
+    tahunAktif: tahunFilter ?? null,
+    availableYears,
+    skpCategories,
+    skpEvaluasi,
     stats: {
       tugasSayaCount: totalTugas,
       tugasSayaDelta: formatSigned(

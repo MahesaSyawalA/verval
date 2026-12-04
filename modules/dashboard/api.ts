@@ -5,8 +5,11 @@ interface ApiEnvelope<T> {
   error?: { code: string; message: string } | null;
 }
 
-export async function fetchKaprodiDashboardApi(): Promise<KaprodiDashboardData> {
-  const response = await fetch("/api/dashboard/kaprodi", {
+export async function fetchKaprodiDashboardApi(
+  tahun?: number,
+): Promise<KaprodiDashboardData> {
+  const qs = tahun ? `?tahun=${tahun}` : "";
+  const response = await fetch(`/api/dashboard/kaprodi${qs}`, {
     method: "GET",
     cache: "no-store",
   });
@@ -21,8 +24,11 @@ export async function fetchKaprodiDashboardApi(): Promise<KaprodiDashboardData> 
   return payload.data;
 }
 
-export async function fetchDosenDashboardApi(): Promise<DosenDashboardData> {
-  const response = await fetch("/api/dashboard/dosen", {
+export async function fetchDosenDashboardApi(
+  tahun?: number,
+): Promise<DosenDashboardData> {
+  const qs = tahun ? `?tahun=${tahun}` : "";
+  const response = await fetch(`/api/dashboard/dosen${qs}`, {
     method: "GET",
     cache: "no-store",
   });

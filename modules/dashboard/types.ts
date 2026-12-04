@@ -1,5 +1,22 @@
 import type { DonutSlice, TrendDataPoint } from "@/components/charts";
-import type { StatusTiketType } from "@/modules/tiket";
+import type { KategoriTargetType } from "@/modules/target";
+import type { RatingEkspektasiType, StatusTiketType } from "@/modules/tiket";
+
+export interface SkpCategorySummaryItem {
+  kategori: KategoriTargetType;
+  totalTarget: number;
+  totalTiket: number;
+  tercapaiCount: number;
+  capaianPersen: number;
+}
+
+export interface SkpEvaluasiSummary {
+  evaluatedCount: number;
+  totalCount: number;
+  diAtasCount: number;
+  sesuaiCount: number;
+  diBawahCount: number;
+}
 
 export interface DosenRankingItem {
   dosenId: string;
@@ -12,14 +29,20 @@ export interface DosenRankingItem {
 export interface DashboardTicketSummaryRow {
   id: string;
   kodeTiket: string;
+  kategoriTarget?: KategoriTargetType;
   namaTarget: string;
   kuantitasLabel: string;
   dosenNama: string;
   tenggatWaktu: string;
   status: StatusTiketType;
+  ratingEkspektasi?: RatingEkspektasiType | null;
 }
 
 export interface KaprodiDashboardData {
+  tahunAktif: number | null;
+  availableYears: number[];
+  skpCategories: SkpCategorySummaryItem[];
+  skpEvaluasi: SkpEvaluasiSummary;
   stats: {
     targetTercapaiLabel: string;
     targetTercapaiDelta: string;
@@ -65,6 +88,10 @@ export interface DosenActionItem {
 }
 
 export interface DosenDashboardData {
+  tahunAktif: number | null;
+  availableYears: number[];
+  skpCategories: SkpCategorySummaryItem[];
+  skpEvaluasi: SkpEvaluasiSummary;
   stats: {
     tugasSayaCount: number;
     tugasSayaDelta: string;
