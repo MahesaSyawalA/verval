@@ -276,13 +276,24 @@ export function KaprodiTicketDetail({
               )}
             </div>
 
+            {canVerify && !isQuotaReached && (
+              <div className="rounded-2xl border border-warning-ink/25 bg-warning-bg/70 px-3.5 py-2.5 text-[12px] leading-relaxed text-warning-ink">
+                Kuota bukti baru terisi {ticket.progresSubmisiCount} dari{" "}
+                {ticket.kuantitasDitugaskan} {ticket.satuan.toLowerCase()}.
+                Gunakan tombol <strong>Setujui / Tolak</strong> pada masing-masing
+                kartu bukti di sebelah kiri. Tiket otomatis berstatus{" "}
+                <strong>Tercapai</strong> setelah seluruh{" "}
+                {ticket.kuantitasDitugaskan} bukti disetujui.
+              </div>
+            )}
+
             {/* Action Buttons */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
               <Button
                 variant="primary"
                 size="md"
                 fullWidth
-                disabled={!canVerify}
+                disabled={!canVerify || !isQuotaReached}
                 isLoading={verifyMutation.isPending}
                 onClick={() => void handleVerify("approve")}
               >

@@ -48,21 +48,17 @@ function mapTicketRecord(record: RawTicketRecord): TicketItem {
   const progresSubmisiCount =
     record.realisasi_kuantitas !== null && record.realisasi_kuantitas !== undefined
       ? record.realisasi_kuantitas
-      : record.status === "Tercapai"
-        ? record.kuantitas_ditugaskan
-        : Math.min(
-            record.kuantitas_ditugaskan,
-            uniqueSubmissions > 0
-              ? Math.max(uniqueSubmissions, record.isian_bukti.length > 0 ? 1 : 0)
-              : 0,
-          );
+      : Math.min(
+          record.kuantitas_ditugaskan,
+          uniqueSubmissions > 0
+            ? Math.max(uniqueSubmissions, record.isian_bukti.length > 0 ? 1 : 0)
+            : 0,
+        );
 
-  const progresPersen =
-    record.realisasi_kuantitas !== null && record.realisasi_kuantitas !== undefined
-      ? calculateKPIScore(record.realisasi_kuantitas, record.kuantitas_ditugaskan)
-      : record.status === "Tercapai"
-        ? 100
-        : calculateKPIScore(progresSubmisiCount, record.kuantitas_ditugaskan);
+  const progresPersen = calculateKPIScore(
+    progresSubmisiCount,
+    record.kuantitas_ditugaskan,
+  );
 
   return {
     id: record.id,
@@ -296,6 +292,22 @@ export async function updateTicketStatusWithHistory(
       });
     }
 
+    // Sinkronkan status_verifikasi item bukti yang masih Menunggu
+    if (nextStatus === "Tercapai") {
+      await tx.isian_bukti.updateMany({
+        where: { tiket_id: ticketId, status_verifikasi: "Menunggu" },
+        data: { status_verifikasi: "Disetujui", catatan_verifikasi: null },
+      });
+    } else if (nextStatus === "Ditolak") {
+      await tx.isian_bukti.updateMany({
+        where: { tiket_id: ticketId, status_verifikasi: "Menunggu" },
+        data: {
+          status_verifikasi: "Ditolak",
+          catatan_verifikasi: catatanKaprodi ?? null,
+        },
+      });
+    }
+
     return tx.tiket_penugasan.update({
       where: { id: ticketId },
       data: {
@@ -367,7 +379,10 @@ export async function saveTicketBuktiAndStatus(
     >();
     for (const [urutan, incomingFields] of incomingByUrutan.entries()) {
       const oldGroup = existingByUrutan.get(urutan);
-      if (oldGroup && oldGroup.status === "Disetujui") {
+      if (
+        oldGroup &&
+        (oldGroup.status === "Disetujui" || oldGroup.status === "Ditolak")
+      ) {
         let identical = oldGroup.fields.size === incomingFields.size;
         if (identical) {
           for (const [fId, val] of incomingFields.entries()) {
@@ -379,12 +394,19 @@ export async function saveTicketBuktiAndStatus(
         }
         if (identical) {
           preservedStatusByUrutan.set(urutan, {
-            status: "Disetujui",
+            status: oldGroup.status,
             catatan: oldGroup.catatan,
           });
         }
       }
     }
+
+    const hasRemainingRejected = Array.from(
+      preservedStatusByUrutan.values(),
+    ).some((p) => p.status === "Ditolak");
+    const resolvedNextStatus: StatusTiketType = hasRemainingRejected
+      ? "Ditolak"
+      : nextStatus;
 
     await tx.isian_bukti.deleteMany({
       where: { tiket_id: ticketId },
@@ -417,7 +439,7 @@ export async function saveTicketBuktiAndStatus(
     return tx.tiket_penugasan.update({
       where: { id: ticketId },
       data: {
-        status: nextStatus,
+        status: resolvedNextStatus,
       },
       include: TICKET_INCLUDE,
     });

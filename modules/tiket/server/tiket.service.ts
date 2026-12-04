@@ -273,7 +273,11 @@ export async function submitTicketBukti(
     if (ticket.status === "Ditugaskan") {
       nextStatus = "Dikerjakan";
       historyToRecord.push("Dikerjakan");
-    } else if (ticket.status === "Dikerjakan" || ticket.status === "Ditolak") {
+    } else if (
+      ticket.status === "Dikerjakan" ||
+      ticket.status === "Ditolak" ||
+      ticket.status === "Menunggu_Verifikasi"
+    ) {
       nextStatus = ticket.status;
     } else {
       throw new AppError(
@@ -283,13 +287,16 @@ export async function submitTicketBukti(
       );
     }
   } else {
-    // action === "submit" -> Menunggu_Verifikasi
+    // action === "submit" -> Menunggu_Verifikasi (izinkan penambahan bukti bertahap saat masih Menunggu_Verifikasi)
     if (ticket.status === "Ditugaskan") {
       nextStatus = "Menunggu_Verifikasi";
       historyToRecord.push("Dikerjakan", "Menunggu Verifikasi");
     } else if (ticket.status === "Dikerjakan" || ticket.status === "Ditolak") {
       nextStatus = "Menunggu_Verifikasi";
       historyToRecord.push("Menunggu Verifikasi");
+    } else if (ticket.status === "Menunggu_Verifikasi") {
+      nextStatus = "Menunggu_Verifikasi";
+      historyToRecord.push("Pembaruan Bukti");
     } else {
       throw new AppError(
         "CONFLICT",
