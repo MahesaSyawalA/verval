@@ -62,6 +62,27 @@ function toWinAnsiSafe(text: string): string {
     .replace(/[^\x0A\x0D\x20-\x7E\xA0-\xFF]/g, "");
 }
 
+function breakLongWord(
+  word: string,
+  font: PDFFont,
+  size: number,
+  maxWidth: number,
+): string[] {
+  const chunks: string[] = [];
+  let chunk = "";
+  for (const ch of word) {
+    const next = chunk + ch;
+    if (chunk && font.widthOfTextAtSize(next, size) > maxWidth) {
+      chunks.push(chunk);
+      chunk = ch;
+    } else {
+      chunk = next;
+    }
+  }
+  if (chunk) chunks.push(chunk);
+  return chunks;
+}
+
 function wrapSingleParagraph(
   paragraph: string,
   font: PDFFont,
@@ -74,6 +95,20 @@ function wrapSingleParagraph(
   let current = "";
 
   for (const word of words) {
+    // Jika satu kata utuh (mis. nama file panjang atau URL) lebih lebar dari kolom, pecah per karakter
+    if (font.widthOfTextAtSize(word, size) > maxWidth) {
+      if (current) {
+        result.push(current);
+        current = "";
+      }
+      const chunks = breakLongWord(word, font, size, maxWidth);
+      for (let i = 0; i < chunks.length - 1; i += 1) {
+        result.push(chunks[i]);
+      }
+      current = chunks[chunks.length - 1] ?? "";
+      continue;
+    }
+
     const candidate = current ? `${current} ${word}` : word;
     if (font.widthOfTextAtSize(candidate, size) <= maxWidth) {
       current = candidate;

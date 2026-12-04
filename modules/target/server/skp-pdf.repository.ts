@@ -169,9 +169,17 @@ export async function fetchEvaluasiSkpDosenData(
       role: dosen.role,
     },
     tickets: tickets.map((tk) => {
-      const buktiRingkasan = tk.isian_bukti
-        .slice(0, 4)
-        .map((ib) => `${ib.format_bukti.nama_field}: ${ib.nilai_isian}`);
+      const buktiRingkasan = tk.isian_bukti.slice(0, 4).map((ib) => {
+        const cleanedValue = /^(bukti|surat-tugas|undangan|lampiran|dokumentasi|absensi)\//.test(
+          ib.nilai_isian,
+        )
+          ? (ib.nilai_isian.split("/").pop() ?? ib.nilai_isian).replace(
+              /^\d{10,}-/,
+              "",
+            )
+          : ib.nilai_isian;
+        return `${ib.format_bukti.nama_field}: ${cleanedValue}`;
+      });
       return {
         kodeTiket: tk.kode_tiket,
         kodeTarget: tk.master_target.kode_target,
