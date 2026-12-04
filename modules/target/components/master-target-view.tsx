@@ -47,17 +47,13 @@ export function MasterTargetView({ userFullName }: MasterTargetViewProps) {
   );
 
   const {
-    data: targets = [],
+    data: allTargets = [],
     isLoading,
     isError,
     error,
     refetch,
   } = useTargets({
     tahun: tahunFilter === "Semua" ? undefined : Number(tahunFilter),
-    kategori:
-      kategoriFilter === "Semua"
-        ? undefined
-        : (kategoriFilter as KategoriTargetType),
     search: debouncedSearch.trim() || undefined,
   });
 
@@ -68,17 +64,22 @@ export function MasterTargetView({ userFullName }: MasterTargetViewProps) {
       IKF: 0,
       IKP: 0,
     };
-    for (const item of targets) {
+    for (const item of allTargets) {
       counts[item.kategori] = (counts[item.kategori] ?? 0) + 1;
     }
     return counts;
-  }, [targets]);
+  }, [allTargets]);
+
+  const targets = useMemo(() => {
+    if (kategoriFilter === "Semua") return allTargets;
+    return allTargets.filter((item) => item.kategori === kategoriFilter);
+  }, [allTargets, kategoriFilter]);
 
   const nextSuggestedCode = useMemo(() => {
     const prefix = kategoriFilter === "Semua" ? "IKU" : kategoriFilter;
-    const nextNumber = targets.length + 1;
+    const nextNumber = allTargets.length + 1;
     return `${prefix}-${String(nextNumber).padStart(2, "0")}`;
-  }, [targets.length, kategoriFilter]);
+  }, [allTargets.length, kategoriFilter]);
 
   const columns: DataTableColumn<MasterTargetItem>[] = [
     {
@@ -225,7 +226,7 @@ export function MasterTargetView({ userFullName }: MasterTargetViewProps) {
     <div className="space-y-5">
       <PageHeader
         title={`Master Target SKP ${tahunFilter === "Semua" ? "Prodi" : tahunFilter}`}
-        description={`Perjanjian kinerja Prodi RPL (IKU, IKK, IKF, IKP) yang diturunkan ke dosen · ${targets.length} indikator`}
+        description={`Perjanjian kinerja Prodi RPL (IKU, IKK, IKF, IKP) yang diturunkan ke dosen · ${allTargets.length} indikator`}
         actions={
           <div className="flex items-center gap-2.5">
             <span className="rounded-full bg-card px-4 py-1.5 text-body-sm font-semibold text-brand shadow-xs border border-border-soft">

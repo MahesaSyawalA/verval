@@ -356,16 +356,13 @@ export async function generateMatriksPeranHasilPdf(
     );
   } else {
     for (const row of rows) {
-      // Kolom 1: Kategori + Kode (bold) di baris 1, lalu Nama Target (regular) di bawahnya
-      const col1Lines: StyledLine[] = [
-        { text: `[${row.kategori}] ${toWinAnsiSafe(row.kodeTarget)}`, bold: true },
-        ...wrapSingleParagraph(
-          toWinAnsiSafe(row.namaTarget),
-          regular,
-          fontSize,
-          colWidths[0] - 16,
-        ).map((text) => ({ text })),
-      ];
+      // Kolom 1: Hanya Nama Indikator / Target (tanpa kode [IKU] IKU-xx di dokumen PDF resmi)
+      const col1Lines: StyledLine[] = wrapSingleParagraph(
+        toWinAnsiSafe(row.namaTarget),
+        regular,
+        fontSize,
+        colWidths[0] - 16,
+      ).map((text) => ({ text }));
 
       // Kolom 2: Terstruktur per seksi sesuai sampel (Bold heading + regular body + spasi antar seksi)
       const col2Lines: StyledLine[] = [];
