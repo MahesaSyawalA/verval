@@ -272,8 +272,8 @@ export function CreateTicketModal({
               return {
                 value: t.id,
                 label: isRupiahSatuan(t.satuan)
-                  ? `[${t.kategori}] ${t.kodeTarget} · ${t.namaTarget} (Sisa ${formatTargetQuantity(sisa, t.satuan)} / ${formatTargetQuantity(t.kuantitasTotal, t.satuan)})`
-                  : `[${t.kategori}] ${t.kodeTarget} · ${t.namaTarget} (Sisa ${sisa.toLocaleString("id-ID")}/${t.kuantitasTotal.toLocaleString("id-ID")} ${t.satuan})`,
+                  ? `[${t.kategori}] ${t.namaTarget} (Sisa ${formatTargetQuantity(sisa, t.satuan)} / ${formatTargetQuantity(t.kuantitasTotal, t.satuan)})`
+                  : `[${t.kategori}] ${t.namaTarget} (Sisa ${sisa.toLocaleString("id-ID")}/${t.kuantitasTotal.toLocaleString("id-ID")} ${t.satuan})`,
               };
             }),
           ]}
