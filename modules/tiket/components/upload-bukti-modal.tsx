@@ -18,6 +18,11 @@ import { validateAndSanitizeForm } from "@/lib/security-client";
 import { cn } from "@/lib/utils";
 import { uploadBuktiFileApi } from "../api";
 import { useSubmitBukti } from "../hooks/use-tickets";
+import {
+  formatTargetQuantity,
+  isAccumulativeSatuan,
+  MAX_ACCUMULATIVE_SLOTS,
+} from "../satuan";
 import type { StatusVerifikasiBuktiType, TicketItem } from "../types";
 
 export interface UploadBuktiModalProps {
@@ -34,13 +39,11 @@ function getFileDisplayName(path: string): string {
 
 function resolveDefaultUrutan(
   ticket: TicketItem,
+  maxSlots: number,
+  isAccumulative: boolean,
   requested?: number,
 ): number {
-  if (
-    requested &&
-    requested >= 1 &&
-    requested <= Math.max(1, ticket.kuantitasDitugaskan)
-  ) {
+  if (requested && requested >= 1 && requested <= maxSlots) {
     return requested;
   }
 
@@ -50,9 +53,18 @@ function resolveDefaultUrutan(
   );
   if (rejected) return rejected.urutanSubmisi;
 
-  // 2. Jika tidak ada yang ditolak, langsung arahkan ke slot kosong berikutnya
+  // 2. Untuk mode akumulatif/rekap, buka slot #1 jika belum ada bukti, atau slot terakhir yang ada
+  if (isAccumulative) {
+    const maxExisting = ticket.isianBukti.reduce(
+      (max, b) => Math.max(max, b.urutanSubmisi),
+      0,
+    );
+    return maxExisting > 0 ? maxExisting : 1;
+  }
+
+  // 3. Untuk mode per-item, langsung arahkan ke slot kosong berikutnya
   const filled = new Set(ticket.isianBukti.map((b) => b.urutanSubmisi));
-  for (let i = 1; i <= ticket.kuantitasDitugaskan; i++) {
+  for (let i = 1; i <= maxSlots; i++) {
     if (!filled.has(i)) return i;
   }
 
@@ -68,7 +80,20 @@ export function UploadBuktiModal({
   const submitMutation = useSubmitBukti(ticket.id);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  const defaultUrutan = resolveDefaultUrutan(ticket, initialUrutan);
+  const isAccumulative = isAccumulativeSatuan(
+    ticket.satuan,
+    ticket.kuantitasDitugaskan,
+  );
+  const maxSlots = isAccumulative
+    ? MAX_ACCUMULATIVE_SLOTS
+    : Math.max(1, ticket.kuantitasDitugaskan);
+
+  const defaultUrutan = resolveDefaultUrutan(
+    ticket,
+    maxSlots,
+    isAccumulative,
+    initialUrutan,
+  );
 
   const [activeUrutan, setActiveUrutan] = useState<number>(defaultUrutan);
   const [totalItems, setTotalItems] = useState<number>(() => {
@@ -76,10 +101,7 @@ export function UploadBuktiModal({
       (max, b) => Math.max(max, b.urutanSubmisi),
       1,
     );
-    return Math.min(
-      Math.max(1, ticket.kuantitasDitugaskan),
-      Math.max(1, maxExisting, defaultUrutan),
-    );
+    return Math.min(maxSlots, Math.max(1, maxExisting, defaultUrutan));
   });
 
   // Keyed by `${urutanSubmisi}:${formatBuktiId}`
@@ -242,7 +264,7 @@ export function UploadBuktiModal({
       isOpen={isOpen}
       onClose={onClose}
       title={`Unggah Bukti · ${ticket.kodeTiket}`}
-      subtitle={`Target ${ticket.kodeTarget} ${ticket.namaTarget} · kuota ${ticket.kuantitasDitugaskan} ${ticket.satuan.toLowerCase()}`}
+      subtitle={`Target ${ticket.kodeTarget} ${ticket.namaTarget} · target ${formatTargetQuantity(ticket.kuantitasDitugaskan, ticket.satuan)}`}
       size="lg"
     >
       <form onSubmit={handleFormSubmit} className="space-y-4" noValidate>
@@ -250,12 +272,16 @@ export function UploadBuktiModal({
 
         {/* Selector Slot Bukti di Bagian Atas */}
         <div className="space-y-2 rounded-2xl border border-border-soft bg-surface/60 p-3">
-          <div className="flex items-center justify-between text-[12px]">
+          <div className="flex flex-wrap items-center justify-between gap-1 text-[12px]">
             <span className="font-semibold text-ink">
-              Pilih Slot Bukti (sedang mengisi Bukti #{activeUrutan})
+              {isAccumulative
+                ? `Lampiran Bukti (sedang mengisi Bukti #${activeUrutan})`
+                : `Pilih Slot Bukti (sedang mengisi Bukti #${activeUrutan})`}
             </span>
             <span className="text-ink-muted">
-              {totalItems} / {ticket.kuantitasDitugaskan} slot dibuka
+              {isAccumulative
+                ? `${totalItems} berkas (mode rekap / nilai)`
+                : `${totalItems} / ${ticket.kuantitasDitugaskan} slot dibuka`}
             </span>
           </div>
 
@@ -277,7 +303,7 @@ export function UploadBuktiModal({
                   className={cn(
                     "inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-body-sm font-semibold transition-colors cursor-pointer",
                     isActive
-                      ? "bg-primary text-on-primary"
+                      ? "bg-primary text-white"
                       : isApproved
                         ? "bg-success-bg text-success-ink hover:opacity-85"
                         : isRejected
@@ -292,7 +318,7 @@ export function UploadBuktiModal({
               );
             })}
 
-            {totalItems < ticket.kuantitasDitugaskan && (
+            {totalItems < maxSlots && (
               <button
                 type="button"
                 onClick={() => {

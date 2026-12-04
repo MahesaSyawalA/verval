@@ -21,6 +21,11 @@ import {
 import { AppError } from "@/lib/http";
 import { cn } from "@/lib/utils";
 import { useVerifyBuktiItem } from "../hooks/use-tickets";
+import {
+  formatTargetQuantity,
+  isAccumulativeSatuan,
+  MAX_ACCUMULATIVE_SLOTS,
+} from "../satuan";
 import type {
   IsianBuktiEntry,
   StatusVerifikasiBuktiType,
@@ -114,6 +119,10 @@ export function BuktiItemList({
       });
   }, [ticket.isianBukti]);
 
+  const isAccumulative = isAccumulativeSatuan(
+    ticket.satuan,
+    ticket.kuantitasDitugaskan,
+  );
   const approvedCount = groups.filter((g) => g.status === "Disetujui").length;
   const filledUrutans = useMemo(
     () => new Set(groups.map((g) => g.urutanSubmisi)),
@@ -121,11 +130,14 @@ export function BuktiItemList({
   );
 
   const nextEmptySlot = useMemo(() => {
-    for (let i = 1; i <= ticket.kuantitasDitugaskan; i++) {
+    const limit = isAccumulative
+      ? MAX_ACCUMULATIVE_SLOTS
+      : ticket.kuantitasDitugaskan;
+    for (let i = 1; i <= limit; i++) {
       if (!filledUrutans.has(i)) return i;
     }
     return null;
-  }, [filledUrutans, ticket.kuantitasDitugaskan]);
+  }, [filledUrutans, isAccumulative, ticket.kuantitasDitugaskan]);
 
   async function handleApproveItem(urutanSubmisi: number) {
     try {
@@ -174,8 +186,13 @@ export function BuktiItemList({
     }
   }
 
-  const filledPct =
-    ticket.kuantitasDitugaskan > 0
+  const filledPct = isAccumulative
+    ? ticket.status === "Tercapai"
+      ? 100
+      : groups.length > 0
+        ? Math.max(20, Math.round((approvedCount / groups.length) * 100))
+        : 0
+    : ticket.kuantitasDitugaskan > 0
       ? Math.min(
           100,
           Math.round((groups.length / ticket.kuantitasDitugaskan) * 100),
@@ -188,11 +205,14 @@ export function BuktiItemList({
       <div className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-body-sm font-semibold text-ink">
-            Rincian Bukti ({groups.length} dari {ticket.kuantitasDitugaskan}{" "}
-            {ticket.satuan.toLowerCase()} terisi)
+            {isAccumulative
+              ? `Bukti Terunggah (${groups.length} berkas · target ${formatTargetQuantity(ticket.kuantitasDitugaskan, ticket.satuan)})`
+              : `Rincian Bukti (${groups.length} dari ${ticket.kuantitasDitugaskan} ${ticket.satuan.toLowerCase()} terisi)`}
           </p>
           <span className="text-[12px] font-semibold text-success-ink">
-            {approvedCount} / {ticket.kuantitasDitugaskan} disetujui
+            {isAccumulative
+              ? `${approvedCount} / ${groups.length} berkas disetujui`
+              : `${approvedCount} / ${ticket.kuantitasDitugaskan} disetujui`}
           </span>
         </div>
         <div className="h-2 w-full overflow-hidden rounded-full bg-surface">
@@ -462,14 +482,16 @@ export function BuktiItemList({
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-dashed border-primary/40 bg-primary-50/40 px-4 py-3">
             <div>
               <p className="text-body-sm font-semibold text-ink">
-                Slot bukti tersisa:{" "}
-                {ticket.kuantitasDitugaskan - groups.length}{" "}
-                {ticket.satuan.toLowerCase()}
+                {isAccumulative
+                  ? groups.length === 0
+                    ? "Belum ada berkas bukti yang diunggah"
+                    : "Perlu melampirkan berkas tambahan?"
+                  : `Slot bukti tersisa: ${ticket.kuantitasDitugaskan - groups.length} ${ticket.satuan.toLowerCase()}`}
               </p>
               <p className="text-[12px] text-ink-muted">
-                Klik tombol di samping untuk langsung mengisi Bukti #
-                {nextEmptySlot} tanpa perlu klik &quot;+ Tambah&quot; manual di
-                dalam modal.
+                {isAccumulative
+                  ? `Target satuan ${ticket.satuan} memakai mode rekap/nilai. Unggah 1 berkas utama atau tambah berkas bila bukti terbagi dalam beberapa dokumen.`
+                  : `Klik tombol di samping untuk langsung mengisi Bukti #${nextEmptySlot} tanpa perlu klik "+ Tambah" manual di dalam modal.`}
               </p>
             </div>
             <Button
@@ -479,7 +501,9 @@ export function BuktiItemList({
               leftIcon={<Plus className="h-4 w-4" />}
               onClick={() => onAddNextItem(nextEmptySlot)}
             >
-              Tambah Bukti #{nextEmptySlot}
+              {isAccumulative && groups.length === 0
+                ? "Unggah Bukti #1"
+                : `Tambah Bukti #${nextEmptySlot}`}
             </Button>
           </div>
         )}
@@ -517,7 +541,7 @@ export function BuktiItemList({
                 target="_blank"
                 rel="noopener noreferrer"
                 download={previewFile.name}
-                className="inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-4 text-body-sm font-semibold text-on-primary hover:opacity-90 transition-opacity"
+                className="inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-4 text-body-sm font-semibold text-white hover:opacity-90 transition-opacity"
               >
                 <Download className="h-4 w-4" />
                 <span>Unduh Berkas</span>

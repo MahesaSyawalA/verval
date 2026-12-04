@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Button, Card, ErrorState, Skeleton, StatusChip } from "@/components/ui";
 import { getInitials } from "@/lib/utils";
 import { useSubmitBukti, useTicketDetail } from "../hooks/use-tickets";
+import { formatTargetQuantity, isAccumulativeSatuan } from "../satuan";
 import { BuktiItemList } from "./bukti-item-list";
 import { EvaluasiSkpCard } from "./evaluasi-skp-card";
 import { SuratTugasCard } from "./surat-tugas-card";
@@ -66,6 +67,13 @@ export function DosenTicketDetail({
 
   const isRejected = ticket.status === "Ditolak";
   const canEdit = ticket.status !== "Tercapai";
+  const isAccumulative = isAccumulativeSatuan(
+    ticket.satuan,
+    ticket.kuantitasDitugaskan,
+  );
+  const uniqueBuktiCount = new Set(
+    ticket.isianBukti.map((ib) => ib.urutanSubmisi),
+  ).size;
 
   async function handleQuickResubmit(action: "draft" | "submit") {
     if (!ticket) return;
@@ -140,9 +148,15 @@ export function DosenTicketDetail({
 
               <dt className="sm:col-span-4 text-ink-muted">Kuantitas</dt>
               <dd className="sm:col-span-8 font-medium text-ink">
-                : Target {ticket.kuantitasDitugaskan}{" "}
-                {ticket.satuan.toLowerCase()} &middot; terisi{" "}
-                {ticket.progresSubmisiCount}
+                : Target{" "}
+                {formatTargetQuantity(
+                  ticket.kuantitasDitugaskan,
+                  ticket.satuan,
+                )}{" "}
+                &middot;{" "}
+                {isAccumulative
+                  ? `${uniqueBuktiCount} berkas bukti`
+                  : `terisi ${ticket.progresSubmisiCount}`}
               </dd>
             </dl>
           </Card>

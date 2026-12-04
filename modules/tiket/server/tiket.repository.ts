@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
 import { AppError } from "@/lib/http";
 import { calculateKPIScore } from "@/lib/utils";
+import { isAccumulativeSatuan } from "../satuan";
 import type { CreateTiketInput } from "../schemas/tiket.schema";
 import type {
   DosenOption,
@@ -45,20 +46,31 @@ function mapTicketRecord(record: RawTicketRecord): TicketItem {
     record.isian_bukti.map((b) => b.urutan_submisi),
   ).size;
 
+  const isAccumulative = isAccumulativeSatuan(
+    record.master_target.satuan,
+    record.kuantitas_ditugaskan,
+  );
+
   const progresSubmisiCount =
     record.realisasi_kuantitas !== null && record.realisasi_kuantitas !== undefined
       ? record.realisasi_kuantitas
-      : Math.min(
-          record.kuantitas_ditugaskan,
-          uniqueSubmissions > 0
-            ? Math.max(uniqueSubmissions, record.isian_bukti.length > 0 ? 1 : 0)
-            : 0,
-        );
+      : isAccumulative && record.status === "Tercapai"
+        ? record.kuantitas_ditugaskan
+        : Math.min(
+            record.kuantitas_ditugaskan,
+            uniqueSubmissions > 0
+              ? Math.max(uniqueSubmissions, record.isian_bukti.length > 0 ? 1 : 0)
+              : 0,
+          );
 
-  const progresPersen = calculateKPIScore(
-    progresSubmisiCount,
-    record.kuantitas_ditugaskan,
-  );
+  const progresPersen =
+    isAccumulative &&
+    record.realisasi_kuantitas == null &&
+    record.status !== "Tercapai"
+      ? uniqueSubmissions > 0
+        ? 50
+        : 0
+      : calculateKPIScore(progresSubmisiCount, record.kuantitas_ditugaskan);
 
   return {
     id: record.id,

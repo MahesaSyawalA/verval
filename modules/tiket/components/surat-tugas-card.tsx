@@ -232,7 +232,7 @@ export function SuratTugasCard({
                 target="_blank"
                 rel="noopener noreferrer"
                 download={fileName}
-                className="inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-4 text-body-sm font-semibold text-on-primary hover:opacity-90 transition-opacity"
+                className="inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-4 text-body-sm font-semibold text-white hover:opacity-90 transition-opacity"
               >
                 <Download className="h-4 w-4" />
                 <span>Unduh Berkas</span>
