@@ -87,6 +87,7 @@ export function BuktiItemList({
   const [rejectReason, setRejectReason] = useState("");
   const [rejectError, setRejectError] = useState<string | null>(null);
   const [previewFile, setPreviewFile] = useState<{
+    urutan: number;
     url: string;
     name: string;
     ext: string;
@@ -378,6 +379,7 @@ export function BuktiItemList({
                                   leftIcon={<Eye className="h-3.5 w-3.5" />}
                                   onClick={() =>
                                     setPreviewFile({
+                                      urutan: group.urutanSubmisi,
                                       url: fileUrl,
                                       name: fileName,
                                       ext,
@@ -513,7 +515,7 @@ export function BuktiItemList({
         <ModalForm
           isOpen={Boolean(previewFile)}
           onClose={() => setPreviewFile(null)}
-          title="Pratinjau Berkas Bukti"
+          title={`Pratinjau Berkas · Bukti #${previewFile.urutan}`}
           subtitle={previewFile.name}
           size="xl"
         >

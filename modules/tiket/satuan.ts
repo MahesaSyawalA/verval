@@ -4,14 +4,6 @@ const MASS_POPULATION_UNITS = new Set(["mahasiswa", "alumni", "responden"]);
 export const MASS_UNIT_THRESHOLD = 20;
 export const MAX_ACCUMULATIVE_SLOTS = 20;
 
-/**
- * Menentukan apakah sebuah target memakai Mode Akumulatif / Rekap:
- * - Satuan nilai/uang/rasio (Rupiah, Persen, %)
- * - Satuan populasi massal (Mahasiswa, Alumni, Responden) dengan kuota > 20
- *
- * Pada mode ini 1 berkas bukti dapat mewakili keseluruhan nilai/rekap,
- * sehingga tidak membuat slot input sebanyak nilai kuantitas (mis. 33.333.333 slot).
- */
 export function isAccumulativeSatuan(
   satuan: string,
   kuantitas: number,
@@ -27,9 +19,21 @@ export function isAccumulativeSatuan(
   return false;
 }
 
-/**
- * Format tampilan kuantitas + satuan secara rapi (mis. "Rp 33.333.333", "80%", "5 Artikel").
- */
+export function isRupiahSatuan(satuan: string): boolean {
+  const normalized = satuan.trim().toLowerCase();
+  return normalized === "rupiah" || normalized === "rp";
+}
+
+export function stripNonDigits(raw: string): string {
+  return raw.replace(/\D/g, "");
+}
+
+export function formatThousandsId(rawDigits: string): string {
+  const digits = stripNonDigits(rawDigits);
+  if (!digits) return "";
+  return Number(digits).toLocaleString("id-ID");
+}
+
 export function formatTargetQuantity(
   kuantitas: number,
   satuan: string,

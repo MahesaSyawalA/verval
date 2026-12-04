@@ -22,6 +22,12 @@ import {
 import { uploadSuratTugasFileApi } from "../api";
 import { useCreateBatchTickets, useCreateTicket } from "../hooks/use-tickets";
 import {
+  formatTargetQuantity,
+  formatThousandsId,
+  isRupiahSatuan,
+  stripNonDigits,
+} from "../satuan";
+import {
   createBatchTiketSchema,
   createTiketSchema,
 } from "../schemas/tiket.schema";
@@ -77,6 +83,7 @@ export function CreateTicketModal({
 
   const selectedTarget = targets.find((t) => t.id === targetId);
   const satuanLabel = selectedTarget?.satuan ?? "item";
+  const isRupiah = isRupiahSatuan(satuanLabel);
   const isSubmitting =
     createSingleMutation.isPending || createBatchMutation.isPending;
 
@@ -264,7 +271,9 @@ export function CreateTicketModal({
               const sisa = Math.max(0, t.kuantitasTotal - t.kuantitasDitugaskan);
               return {
                 value: t.id,
-                label: `[${t.kategori}] ${t.kodeTarget} · ${t.namaTarget} (Sisa ${sisa.toLocaleString("id-ID")}/${t.kuantitasTotal.toLocaleString("id-ID")} ${t.satuan})`,
+                label: isRupiahSatuan(t.satuan)
+                  ? `[${t.kategori}] ${t.kodeTarget} · ${t.namaTarget} (Sisa ${formatTargetQuantity(sisa, t.satuan)} / ${formatTargetQuantity(t.kuantitasTotal, t.satuan)})`
+                  : `[${t.kategori}] ${t.kodeTarget} · ${t.namaTarget} (Sisa ${sisa.toLocaleString("id-ID")}/${t.kuantitasTotal.toLocaleString("id-ID")} ${t.satuan})`,
               };
             }),
           ]}
@@ -280,8 +289,7 @@ export function CreateTicketModal({
                   {KATEGORI_TARGET_META[selectedTarget.kategori].source}
                 </span>
                 <span className="text-[12px] font-semibold text-ink">
-                  Target Prodi: {totalProdi.toLocaleString("id-ID")}{" "}
-                  {satuanLabel}
+                  Target Prodi: {formatTargetQuantity(totalProdi, satuanLabel)}
                 </span>
               </div>
               <span
@@ -295,10 +303,10 @@ export function CreateTicketModal({
                 )}
               >
                 {sisaSetelah < 0
-                  ? `Melebihi target Prodi (+${Math.abs(sisaSetelah).toLocaleString("id-ID")})`
+                  ? `Melebihi target Prodi (+${formatTargetQuantity(Math.abs(sisaSetelah), satuanLabel)})`
                   : sisaSetelah === 0
                     ? "Target Prodi terbagi penuh"
-                    : `Sisa setelah penugasan: ${sisaSetelah.toLocaleString("id-ID")} ${satuanLabel}`}
+                    : `Sisa setelah penugasan: ${formatTargetQuantity(sisaSetelah, satuanLabel)}`}
               </span>
             </div>
 
@@ -424,20 +432,40 @@ export function CreateTicketModal({
 
                     <div className="flex items-center gap-2">
                       <div className="flex items-center rounded-xl border border-border-soft bg-surface px-2.5 py-1 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/15">
+                        {isRupiah && (
+                          <span className="mr-1 text-[12px] font-semibold text-ink-muted">
+                            Rp
+                          </span>
+                        )}
                         <BareInput
-                          type="number"
-                          min={1}
+                          type={isRupiah ? "text" : "number"}
+                          inputMode="numeric"
+                          min={isRupiah ? undefined : 1}
                           aria-label={`Kuantitas untuk ${dosen?.namaLengkap ?? "dosen"}`}
-                          placeholder="Qty"
-                          value={row.kuantitas}
-                          onChange={(e) =>
-                            handleUpdateKuantitas(row.dosenId, e.target.value)
+                          placeholder={isRupiah ? "0" : "Qty"}
+                          value={
+                            isRupiah
+                              ? formatThousandsId(row.kuantitas)
+                              : row.kuantitas
                           }
-                          className="w-24 bg-transparent text-right text-body-sm font-semibold text-ink focus:outline-none"
+                          onChange={(e) =>
+                            handleUpdateKuantitas(
+                              row.dosenId,
+                              isRupiah
+                                ? stripNonDigits(e.target.value)
+                                : e.target.value,
+                            )
+                          }
+                          className={cn(
+                            "bg-transparent text-right text-body-sm font-semibold text-ink focus:outline-none",
+                            isRupiah ? "w-32" : "w-24",
+                          )}
                         />
-                        <span className="ml-1.5 text-[11px] font-medium text-ink-muted">
-                          {satuanLabel}
-                        </span>
+                        {!isRupiah && (
+                          <span className="ml-1.5 text-[11px] font-medium text-ink-muted">
+                            {satuanLabel}
+                          </span>
+                        )}
                       </div>
 
                       <button

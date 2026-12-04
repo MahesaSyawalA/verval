@@ -16,14 +16,13 @@ import {
 } from "@/components/ui";
 import { cn, getInitials } from "@/lib/utils";
 import { useTickets } from "../hooks/use-tickets";
+import { formatTargetQuantity, isAccumulativeSatuan } from "../satuan";
 import {
   RATING_EKSPEKTASI_META,
   STATUS_TIKET_VALUES,
   type StatusTiketType,
-  type TicketItem,
 } from "../types";
 import { TicketStatusWithSteps } from "./ticket-status-steps";
-import { UploadBuktiModal } from "./upload-bukti-modal";
 
 export interface DosenTicketListProps {
   userFullName: string;
@@ -50,9 +49,6 @@ function formatShortDate(isoDate: string): string {
 export function DosenTicketList({ userFullName }: DosenTicketListProps) {
   const [activeTab, setActiveTab] = useState<"ALL" | StatusTiketType>("ALL");
   const [search, setSearch] = useState<string>("");
-  const [uploadingTicket, setUploadingTicket] = useState<TicketItem | null>(
-    null,
-  );
 
   const { data, isLoading, isError, error, refetch } = useTickets();
   const allTickets = useMemo(() => data?.data ?? [], [data?.data]);
@@ -282,9 +278,26 @@ export function DosenTicketList({ userFullName }: DosenTicketListProps) {
 
                       <td className="px-4 py-4 min-w-[160px]">
                         <p className="text-body-sm font-medium text-ink mb-1.5">
-                          {t.progresSubmisiCount.toLocaleString("id-ID")}/
-                          {t.kuantitasDitugaskan.toLocaleString("id-ID")} ·{" "}
-                          {t.progresPersen}%
+                          {isAccumulativeSatuan(
+                            t.satuan,
+                            t.kuantitasDitugaskan,
+                          ) ? (
+                            <>
+                              {new Set(t.isianBukti.map((b) => b.urutanSubmisi)).size}{" "}
+                              berkas &middot;{" "}
+                              {formatTargetQuantity(
+                                t.kuantitasDitugaskan,
+                                t.satuan,
+                              )}{" "}
+                              &middot; {t.progresPersen}%
+                            </>
+                          ) : (
+                            <>
+                              {t.progresSubmisiCount.toLocaleString("id-ID")}/
+                              {t.kuantitasDitugaskan.toLocaleString("id-ID")} ·{" "}
+                              {t.progresPersen}%
+                            </>
+                          )}
                         </p>
                         <div className="h-2 w-32 rounded-full bg-border-soft overflow-hidden">
                           <div
@@ -323,13 +336,12 @@ export function DosenTicketList({ userFullName }: DosenTicketListProps) {
 
                       <td className="px-4 py-4 text-right">
                         {canUploadDirect ? (
-                          <button
-                            type="button"
-                            onClick={() => setUploadingTicket(t)}
-                            className="inline-flex h-9 items-center justify-center rounded-full bg-accent px-4 text-body-sm font-semibold text-on-accent hover:bg-accent-500 transition-colors cursor-pointer"
+                          <Link
+                            href={`/tiket/${t.id}`}
+                            className="inline-flex h-9 items-center justify-center rounded-full bg-accent px-4 text-body-sm font-semibold text-on-accent hover:bg-accent-500 transition-colors"
                           >
                             Unggah Bukti
-                          </button>
+                          </Link>
                         ) : isRejected ? (
                           <Link
                             href={`/tiket/${t.id}`}
@@ -364,15 +376,6 @@ export function DosenTicketList({ userFullName }: DosenTicketListProps) {
           />
         )}
       </Card>
-
-      {uploadingTicket && (
-        <UploadBuktiModal
-          key={uploadingTicket.id}
-          isOpen={Boolean(uploadingTicket)}
-          onClose={() => setUploadingTicket(null)}
-          ticket={uploadingTicket}
-        />
-      )}
     </div>
   );
 }

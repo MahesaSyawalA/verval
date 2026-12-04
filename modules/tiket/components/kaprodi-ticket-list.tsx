@@ -17,6 +17,7 @@ import {
 import { cn, getInitials } from "@/lib/utils";
 import { useTargets } from "@/modules/target";
 import { useTickets } from "../hooks/use-tickets";
+import { formatTargetQuantity, isAccumulativeSatuan } from "../satuan";
 import {
   RATING_EKSPEKTASI_META,
   STATUS_TIKET_VALUES,
@@ -305,9 +306,26 @@ export function KaprodiTicketList({ userFullName }: KaprodiTicketListProps) {
 
                       <td className="px-4 py-4 min-w-[160px]">
                         <p className="text-body-sm font-medium text-ink mb-1.5">
-                          {t.progresSubmisiCount.toLocaleString("id-ID")}/
-                          {t.kuantitasDitugaskan.toLocaleString("id-ID")} ·{" "}
-                          {t.progresPersen}%
+                          {isAccumulativeSatuan(
+                            t.satuan,
+                            t.kuantitasDitugaskan,
+                          ) ? (
+                            <>
+                              {new Set(t.isianBukti.map((b) => b.urutanSubmisi)).size}{" "}
+                              berkas &middot;{" "}
+                              {formatTargetQuantity(
+                                t.kuantitasDitugaskan,
+                                t.satuan,
+                              )}{" "}
+                              &middot; {t.progresPersen}%
+                            </>
+                          ) : (
+                            <>
+                              {t.progresSubmisiCount.toLocaleString("id-ID")}/
+                              {t.kuantitasDitugaskan.toLocaleString("id-ID")} ·{" "}
+                              {t.progresPersen}%
+                            </>
+                          )}
                         </p>
                         <div className="h-2 w-32 rounded-full bg-border-soft overflow-hidden">
                           <div

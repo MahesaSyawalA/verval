@@ -15,6 +15,11 @@ import {
 import { AppError, formatZodError } from "@/lib/http";
 import { validateAndSanitizeForm } from "@/lib/security-client";
 import {
+  formatThousandsId,
+  isRupiahSatuan,
+  stripNonDigits,
+} from "@/modules/tiket/satuan";
+import {
   useCreateTarget,
   useDeleteTarget,
   useUpdateTarget,
@@ -290,16 +295,32 @@ export function TargetFormModal({
         />
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <Input
-            name="kuantitasTotal"
-            type="number"
-            min={1}
-            label="Kuantitas target"
-            isLoading={isLoading}
-            value={kuantitasTotal}
-            onChange={(e) => setKuantitasTotal(e.target.value)}
-            error={fieldErrors.kuantitasTotal}
-          />
+          {isRupiahSatuan(satuan) ? (
+            <Input
+              name="kuantitasTotal"
+              type="text"
+              inputMode="numeric"
+              label="Kuantitas target (Rp)"
+              isLoading={isLoading}
+              placeholder="Rp 300.000.000"
+              value={
+                kuantitasTotal ? `Rp ${formatThousandsId(kuantitasTotal)}` : ""
+              }
+              onChange={(e) => setKuantitasTotal(stripNonDigits(e.target.value))}
+              error={fieldErrors.kuantitasTotal}
+            />
+          ) : (
+            <Input
+              name="kuantitasTotal"
+              type="number"
+              min={1}
+              label="Kuantitas target"
+              isLoading={isLoading}
+              value={kuantitasTotal}
+              onChange={(e) => setKuantitasTotal(e.target.value)}
+              error={fieldErrors.kuantitasTotal}
+            />
+          )}
 
           <Select
             id="target-satuan"

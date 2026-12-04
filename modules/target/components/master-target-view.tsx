@@ -14,6 +14,7 @@ import {
 } from "@/components/ui";
 import { useDebounce } from "@/lib/use-debounce";
 import { cn, getInitials } from "@/lib/utils";
+import { formatTargetQuantity, isRupiahSatuan } from "@/modules/tiket/satuan";
 import { useTargets } from "../hooks/use-targets";
 import {
   KATEGORI_TARGET_META,
@@ -136,12 +137,17 @@ export function MasterTargetView({ userFullName }: MasterTargetViewProps) {
       key: "kuantitas",
       header: "TARGET PRODI",
       className: "w-36 text-ink",
-      render: (row) => (
-        <span className="font-semibold">
-          {row.kuantitasTotal.toLocaleString("id-ID")}{" "}
-          <span className="font-normal text-ink-muted">{row.satuan}</span>
-        </span>
-      ),
+      render: (row) =>
+        isRupiahSatuan(row.satuan) ? (
+          <span className="font-semibold">
+            {formatTargetQuantity(row.kuantitasTotal, row.satuan)}
+          </span>
+        ) : (
+          <span className="font-semibold">
+            {row.kuantitasTotal.toLocaleString("id-ID")}{" "}
+            <span className="font-normal text-ink-muted">{row.satuan}</span>
+          </span>
+        ),
     },
     {
       key: "formatBukti",
@@ -197,7 +203,7 @@ export function MasterTargetView({ userFullName }: MasterTargetViewProps) {
             <p className="text-[11px] text-ink-muted">
               {sisa === 0
                 ? "Terbagi penuh"
-                : `Sisa ${sisa.toLocaleString("id-ID")}`}
+                : `Sisa ${isRupiahSatuan(row.satuan) ? formatTargetQuantity(sisa, row.satuan) : sisa.toLocaleString("id-ID")}`}
             </p>
           </div>
         );

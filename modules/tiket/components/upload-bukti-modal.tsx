@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckCircle2, Lock, Plus, UploadCloud, XCircle } from "lucide-react";
+import { Lock, UploadCloud } from "lucide-react";
 import { useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import {
   Alert,
@@ -23,7 +23,7 @@ import {
   isAccumulativeSatuan,
   MAX_ACCUMULATIVE_SLOTS,
 } from "../satuan";
-import type { StatusVerifikasiBuktiType, TicketItem } from "../types";
+import type { TicketItem } from "../types";
 
 export interface UploadBuktiModalProps {
   isOpen: boolean;
@@ -37,10 +37,9 @@ function getFileDisplayName(path: string): string {
   return base.replace(/^\d{10,}-/, "");
 }
 
-function resolveDefaultUrutan(
+function resolveTargetUrutan(
   ticket: TicketItem,
   maxSlots: number,
-  isAccumulative: boolean,
   requested?: number,
 ): number {
   if (requested && requested >= 1 && requested <= maxSlots) {
@@ -53,16 +52,7 @@ function resolveDefaultUrutan(
   );
   if (rejected) return rejected.urutanSubmisi;
 
-  // 2. Untuk mode akumulatif/rekap, buka slot #1 jika belum ada bukti, atau slot terakhir yang ada
-  if (isAccumulative) {
-    const maxExisting = ticket.isianBukti.reduce(
-      (max, b) => Math.max(max, b.urutanSubmisi),
-      0,
-    );
-    return maxExisting > 0 ? maxExisting : 1;
-  }
-
-  // 3. Untuk mode per-item, langsung arahkan ke slot kosong berikutnya
+  // 2. Langsung arahkan ke slot kosong berikutnya
   const filled = new Set(ticket.isianBukti.map((b) => b.urutanSubmisi));
   for (let i = 1; i <= maxSlots; i++) {
     if (!filled.has(i)) return i;
@@ -88,76 +78,50 @@ export function UploadBuktiModal({
     ? MAX_ACCUMULATIVE_SLOTS
     : Math.max(1, ticket.kuantitasDitugaskan);
 
-  const defaultUrutan = resolveDefaultUrutan(
-    ticket,
-    maxSlots,
-    isAccumulative,
-    initialUrutan,
+  const targetUrutan = resolveTargetUrutan(ticket, maxSlots, initialUrutan);
+
+  const existingEntriesForSlot = useMemo(
+    () => ticket.isianBukti.filter((ib) => ib.urutanSubmisi === targetUrutan),
+    [ticket.isianBukti, targetUrutan],
   );
+  const hasExistingForSlot = existingEntriesForSlot.length > 0;
+  const isApproved =
+    hasExistingForSlot &&
+    existingEntriesForSlot.every((ib) => ib.statusVerifikasi === "Disetujui");
+  const isRejected = existingEntriesForSlot.some(
+    (ib) => ib.statusVerifikasi === "Ditolak",
+  );
+  const rejectionNote =
+    existingEntriesForSlot.find((ib) => ib.catatanVerifikasi)
+      ?.catatanVerifikasi ?? null;
 
-  const [activeUrutan, setActiveUrutan] = useState<number>(defaultUrutan);
-  const [totalItems, setTotalItems] = useState<number>(() => {
-    const maxExisting = ticket.isianBukti.reduce(
-      (max, b) => Math.max(max, b.urutanSubmisi),
-      1,
-    );
-    return Math.min(maxSlots, Math.max(1, maxExisting, defaultUrutan));
-  });
-
-  // Keyed by `${urutanSubmisi}:${formatBuktiId}`
-  const [valuesMap, setValuesMap] = useState<Record<string, string>>(() => {
+  // Nilai field khusus untuk slot `targetUrutan` yang sedang dibuka
+  const [slotValues, setSlotValues] = useState<Record<string, string>>(() => {
     const initial: Record<string, string> = {};
-    for (const ib of ticket.isianBukti) {
-      initial[`${ib.urutanSubmisi}:${ib.formatBuktiId}`] = ib.nilaiIsian;
+    for (const ib of existingEntriesForSlot) {
+      initial[ib.formatBuktiId] = ib.nilaiIsian;
     }
     return initial;
   });
 
-  const [uploadedFilesMap, setUploadedFilesMap] = useState<
-    Record<number, string>
-  >(() => {
-    const initial: Record<number, string> = {};
-    for (const ib of ticket.isianBukti) {
-      if (ib.tipeData === "File" || ib.nilaiIsian.startsWith("bukti/")) {
-        initial[ib.urutanSubmisi] = getFileDisplayName(ib.nilaiIsian);
-      }
-    }
-    return initial;
+  const [uploadedFileName, setUploadedFileName] = useState<string>(() => {
+    const existingFile = existingEntriesForSlot.find(
+      (ib) => ib.tipeData === "File" || ib.nilaiIsian.startsWith("bukti/"),
+    );
+    return existingFile ? getFileDisplayName(existingFile.nilaiIsian) : "";
   });
+
   const [isUploadingFile, setIsUploadingFile] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
-  const itemStatusMap = useMemo(() => {
-    const map = new Map<
-      number,
-      { status: StatusVerifikasiBuktiType; catatan: string | null }
-    >();
-    for (const ib of ticket.isianBukti) {
-      const prev = map.get(ib.urutanSubmisi);
-      const st = ib.statusVerifikasi ?? "Menunggu";
-      if (!prev || st === "Ditolak") {
-        map.set(ib.urutanSubmisi, {
-          status: st,
-          catatan: ib.catatanVerifikasi ?? prev?.catatan ?? null,
-        });
-      }
-    }
-    return map;
-  }, [ticket.isianBukti]);
-
-  const activeItemMeta = itemStatusMap.get(activeUrutan);
-  const isActiveApproved = activeItemMeta?.status === "Disetujui";
-  const isActiveRejected = activeItemMeta?.status === "Ditolak";
-  const activeUploadedFileName = uploadedFilesMap[activeUrutan] ?? "";
-
-  function getValue(urutan: number, formatBuktiId: string): string {
-    return valuesMap[`${urutan}:${formatBuktiId}`] ?? "";
+  function getValue(formatBuktiId: string): string {
+    return slotValues[formatBuktiId] ?? "";
   }
 
-  function setValue(urutan: number, formatBuktiId: string, val: string) {
-    setValuesMap((prev) => ({
+  function setValue(formatBuktiId: string, val: string) {
+    setSlotValues((prev) => ({
       ...prev,
-      [`${urutan}:${formatBuktiId}`]: val,
+      [formatBuktiId]: val,
     }));
   }
 
@@ -170,15 +134,11 @@ export function UploadBuktiModal({
     try {
       const uploaded = await uploadBuktiFileApi(file);
       const sizeKb = Math.max(1, Math.round(uploaded.size / 1024));
-      setUploadedFilesMap((prev) => ({
-        ...prev,
-        [activeUrutan]: `${uploaded.fileName} · ${sizeKb} KB`,
-      }));
+      setUploadedFileName(`${uploaded.fileName} · ${sizeKb} KB`);
 
-      // Populate File-type formatBukti on the active urutan
       const fileFormat = ticket.formatBukti.find((f) => f.tipeData === "File");
       if (fileFormat) {
-        setValue(activeUrutan, fileFormat.id, uploaded.path);
+        setValue(fileFormat.id, uploaded.path);
       }
     } catch (err) {
       setFormError(
@@ -193,43 +153,52 @@ export function UploadBuktiModal({
   async function handleAction(action: "draft" | "submit") {
     setFormError(null);
 
-    const submissions: Array<{
+    if (isApproved) {
+      onClose();
+      return;
+    }
+
+    // Pertahankan seluruh bukti di slot lain apa adanya
+    const otherSubmissions = ticket.isianBukti
+      .filter((ib) => ib.urutanSubmisi !== targetUrutan)
+      .map((ib) => ({
+        formatBuktiId: ib.formatBuktiId,
+        urutanSubmisi: ib.urutanSubmisi,
+        nilaiIsian: ib.nilaiIsian,
+      }));
+
+    // Kumpulkan isian untuk slot aktif (`targetUrutan`)
+    const currentSlotSubmissions: Array<{
       formatBuktiId: string;
       urutanSubmisi: number;
       nilaiIsian: string;
     }> = [];
 
-    for (let u = 1; u <= totalItems; u++) {
-      for (const fb of ticket.formatBukti) {
-        const raw = getValue(u, fb.id).trim();
-        if (raw) {
-          submissions.push({
-            formatBuktiId: fb.id,
-            urutanSubmisi: u,
-            nilaiIsian: raw,
-          });
-        } else if (
-          action === "submit" &&
-          u === activeUrutan &&
-          !isActiveApproved &&
-          fb.statusIsian === "Wajib"
-        ) {
-          setFormError(
-            `Isian wajib "${fb.namaField}" pada Bukti #${u} belum diisi.`,
-          );
-          return;
-        }
+    for (const fb of ticket.formatBukti) {
+      const raw = getValue(fb.id).trim();
+      if (raw) {
+        currentSlotSubmissions.push({
+          formatBuktiId: fb.id,
+          urutanSubmisi: targetUrutan,
+          nilaiIsian: raw,
+        });
+      } else if (action === "submit" && fb.statusIsian === "Wajib") {
+        setFormError(
+          `Isian wajib "${fb.namaField}" pada Bukti #${targetUrutan} belum diisi.`,
+        );
+        return;
       }
     }
 
-    if (submissions.length === 0) {
+    if (currentSlotSubmissions.length === 0) {
       setFormError(
-        "Minimal 1 isian bukti kegiatan harus dilengkapi sebelum disimpan.",
+        `Minimal 1 isian pada Bukti #${targetUrutan} harus dilengkapi sebelum disimpan.`,
       );
       return;
     }
 
-    const safeSubmissions = validateAndSanitizeForm(submissions);
+    const combined = [...otherSubmissions, ...currentSlotSubmissions];
+    const safeSubmissions = validateAndSanitizeForm(combined);
     if (!safeSubmissions) {
       return;
     }
@@ -241,8 +210,8 @@ export function UploadBuktiModal({
       });
       alertToast.success(
         action === "submit"
-          ? "Bukti kegiatan berhasil dikirim untuk verifikasi Kaprodi."
-          : "Draf bukti kegiatan berhasil disimpan.",
+          ? `Bukti #${targetUrutan} berhasil dikirim untuk verifikasi Kaprodi.`
+          : `Draf Bukti #${targetUrutan} berhasil disimpan.`,
       );
       onClose();
     } catch (err) {
@@ -259,108 +228,45 @@ export function UploadBuktiModal({
     void handleAction("submit");
   }
 
+  const modalTitle = isRejected
+    ? `Revisi Bukti #${targetUrutan} · ${ticket.kodeTiket}`
+    : hasExistingForSlot
+      ? `Ubah Bukti #${targetUrutan} · ${ticket.kodeTiket}`
+      : `Unggah Bukti #${targetUrutan} · ${ticket.kodeTiket}`;
+
   return (
     <ModalForm
       isOpen={isOpen}
       onClose={onClose}
-      title={`Unggah Bukti · ${ticket.kodeTiket}`}
+      title={modalTitle}
       subtitle={`Target ${ticket.kodeTarget} ${ticket.namaTarget} · target ${formatTargetQuantity(ticket.kuantitasDitugaskan, ticket.satuan)}`}
       size="lg"
     >
       <form onSubmit={handleFormSubmit} className="space-y-4" noValidate>
         {formError && <Alert status="error">{formError}</Alert>}
 
-        {/* Selector Slot Bukti di Bagian Atas */}
-        <div className="space-y-2 rounded-2xl border border-border-soft bg-surface/60 p-3">
-          <div className="flex flex-wrap items-center justify-between gap-1 text-[12px]">
-            <span className="font-semibold text-ink">
-              {isAccumulative
-                ? `Lampiran Bukti (sedang mengisi Bukti #${activeUrutan})`
-                : `Pilih Slot Bukti (sedang mengisi Bukti #${activeUrutan})`}
-            </span>
-            <span className="text-ink-muted">
-              {isAccumulative
-                ? `${totalItems} berkas (mode rekap / nilai)`
-                : `${totalItems} / ${ticket.kuantitasDitugaskan} slot dibuka`}
-            </span>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            {Array.from({ length: totalItems }, (_, i) => i + 1).map((u) => {
-              const meta = itemStatusMap.get(u);
-              const isApproved = meta?.status === "Disetujui";
-              const isRejected = meta?.status === "Ditolak";
-              const isActive = activeUrutan === u;
-
-              return (
-                <button
-                  key={u}
-                  type="button"
-                  onClick={() => {
-                    setActiveUrutan(u);
-                    setFormError(null);
-                  }}
-                  className={cn(
-                    "inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-body-sm font-semibold transition-colors cursor-pointer",
-                    isActive
-                      ? "bg-primary text-white"
-                      : isApproved
-                        ? "bg-success-bg text-success-ink hover:opacity-85"
-                        : isRejected
-                          ? "bg-danger-bg text-danger-ink hover:opacity-85"
-                          : "bg-card text-ink border border-border-soft hover:bg-primary-50",
-                  )}
-                >
-                  {isApproved && <CheckCircle2 className="h-3.5 w-3.5" />}
-                  {isRejected && <XCircle className="h-3.5 w-3.5" />}
-                  <span>Bukti #{u}</span>
-                </button>
-              );
-            })}
-
-            {totalItems < maxSlots && (
-              <button
-                type="button"
-                onClick={() => {
-                  const next = totalItems + 1;
-                  setTotalItems(next);
-                  setActiveUrutan(next);
-                  setFormError(null);
-                }}
-                className="inline-flex items-center gap-1 rounded-full bg-warning-bg px-3.5 py-1.5 text-body-sm font-semibold text-ink hover:bg-accent-200 transition-colors cursor-pointer"
-              >
-                <Plus className="h-3.5 w-3.5" />
-                Bukti #{totalItems + 1}
-              </button>
-            )}
-          </div>
-        </div>
-
-        {/* Status Info untuk Slot Aktif */}
-        {isActiveApproved && (
+        {isApproved && (
           <Alert status="success">
             <span className="inline-flex items-center gap-1.5 font-semibold">
               <Lock className="h-3.5 w-3.5" />
-              Bukti #{activeUrutan} sudah disetujui Kaprodi dan terkunci.
-            </span>{" "}
-            Pilih slot lain atau tambah slot baru untuk mengunggah bukti
-            berikutnya.
+              Bukti #{targetUrutan} sudah disetujui Kaprodi dan terkunci.
+            </span>
           </Alert>
         )}
 
-        {isActiveRejected && activeItemMeta?.catatan && (
+        {isRejected && rejectionNote && (
           <Alert status="error">
             <span className="font-semibold">
-              Catatan revisi Bukti #{activeUrutan}:
+              Catatan revisi Bukti #{targetUrutan}:
             </span>{" "}
-            {activeItemMeta.catatan}
+            {rejectionNote}
           </Alert>
         )}
 
-        {/* Unggah Berkas Bukti Pendukung untuk Slot Aktif */}
+        {/* Unggah Berkas Bukti Pendukung */}
         <div className="space-y-2.5">
           <span className="block text-body-sm font-semibold text-ink">
-            Berkas Bukti Pendukung #{activeUrutan} (Opsional)
+            Berkas Bukti #{targetUrutan} (Opsional)
           </span>
 
           <input
@@ -368,17 +274,17 @@ export function UploadBuktiModal({
             type="file"
             accept=".pdf,.png,.jpg,.jpeg,.doc,.docx"
             onChange={handleFileSelect}
-            disabled={isActiveApproved}
+            disabled={isApproved}
             className="hidden"
           />
 
           <button
             type="button"
-            disabled={isActiveApproved || isUploadingFile}
+            disabled={isApproved || isUploadingFile}
             onClick={() => fileInputRef.current?.click()}
             className={cn(
               "w-full rounded-2xl border-2 border-dashed border-primary/50 bg-surface/40 px-6 py-5 text-center transition-colors",
-              isActiveApproved
+              isApproved
                 ? "opacity-60 cursor-not-allowed"
                 : "hover:bg-primary-50/50 cursor-pointer",
             )}
@@ -396,14 +302,14 @@ export function UploadBuktiModal({
             </p>
           </button>
 
-          {activeUploadedFileName ? (
+          {uploadedFileName ? (
             <div className="flex items-center justify-between rounded-2xl bg-surface px-4 py-3">
               <div className="flex items-center gap-3 min-w-0">
                 <span className="inline-flex shrink-0 items-center rounded-full bg-danger-bg px-3 py-1 text-body-sm font-bold text-danger-ink">
                   FILE
                 </span>
                 <span className="truncate text-body-sm font-semibold text-ink">
-                  {activeUploadedFileName}
+                  {uploadedFileName}
                 </span>
               </div>
               <StatusChip status="Terunggah" tone="success" />
@@ -425,24 +331,22 @@ export function UploadBuktiModal({
               if (fb.tipeData === "Tanggal") {
                 return (
                   <DatePicker
-                    key={`${activeUrutan}-${fb.id}`}
+                    key={`${targetUrutan}-${fb.id}`}
                     name={`bukti-${fb.id}`}
                     label={labelText}
-                    disabled={isActiveApproved}
-                    value={getValue(activeUrutan, fb.id)}
-                    onChange={(e) =>
-                      setValue(activeUrutan, fb.id, e.target.value)
-                    }
+                    disabled={isApproved}
+                    value={getValue(fb.id)}
+                    onChange={(e) => setValue(fb.id, e.target.value)}
                   />
                 );
               }
               return (
                 <Input
-                  key={`${activeUrutan}-${fb.id}`}
+                  key={`${targetUrutan}-${fb.id}`}
                   name={`bukti-${fb.id}`}
                   type={fb.tipeData === "Angka" ? "number" : "text"}
                   label={labelText}
-                  disabled={isActiveApproved}
+                  disabled={isApproved}
                   placeholder={
                     fb.tipeData === "Tautan"
                       ? "https://doi.org/..."
@@ -450,8 +354,8 @@ export function UploadBuktiModal({
                         ? "Akan terisi otomatis setelah mengunggah berkas di atas..."
                         : `Tuliskan ${fb.namaField.toLowerCase()}...`
                   }
-                  value={getValue(activeUrutan, fb.id)}
-                  onChange={(e) => setValue(activeUrutan, fb.id, e.target.value)}
+                  value={getValue(fb.id)}
+                  onChange={(e) => setValue(fb.id, e.target.value)}
                 />
               );
             })
@@ -464,6 +368,7 @@ export function UploadBuktiModal({
             variant="outline"
             size="lg"
             fullWidth
+            disabled={isApproved}
             isLoading={submitMutation.isPending}
             onClick={() => void handleAction("draft")}
           >
@@ -474,6 +379,7 @@ export function UploadBuktiModal({
             variant="primary"
             size="lg"
             fullWidth
+            disabled={isApproved}
             isLoading={submitMutation.isPending}
           >
             Kirim untuk Verifikasi
