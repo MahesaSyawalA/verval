@@ -223,8 +223,17 @@ export function KaprodiTicketDetail({
             {/* Checklist Items */}
             <ul className="space-y-2 text-body-sm text-ink pt-1">
               <li className="flex items-center gap-2.5">
-                <span className="h-3 w-3 rounded-full bg-success shrink-0" />
-                <span>Surat tugas terunggah</span>
+                <span
+                  className={cn(
+                    "h-3 w-3 rounded-full shrink-0",
+                    ticket.fileSuratTugas ? "bg-success" : "bg-border-default",
+                  )}
+                />
+                <span>
+                  {ticket.fileSuratTugas
+                    ? "Surat penugasan terunggah"
+                    : "Surat penugasan belum dilampirkan"}
+                </span>
               </li>
               <li className="flex items-center gap-2.5">
                 <span
@@ -268,7 +277,7 @@ export function KaprodiTicketDetail({
             </div>
 
             {/* Action Buttons */}
-            <div className="space-y-2.5 pt-1">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
               <Button
                 variant="primary"
                 size="md"
