@@ -143,7 +143,7 @@ describe("Phase 16 - Audit Arsitektur Modular, Aksesibilitas & UI Polish", () =>
       screen.getByRole("dialog", { name: "Panel Notifikasi" }),
     ).toBeTruthy();
     expect(screen.getByText("Rapat dimulai 1 jam lagi")).toBeTruthy();
-    expect(screen.getByText("Isi Presensi")).toBeTruthy();
+    expect(screen.getByText("Lihat Jadwal")).toBeTruthy();
     expect(screen.getByText("Tandai dibaca")).toBeTruthy();
   });
 });

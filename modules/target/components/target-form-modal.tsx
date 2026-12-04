@@ -1,7 +1,7 @@
 "use client";
 
 import { Plus, X } from "lucide-react";
-import { useState, useEffect, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import {
   Alert,
   alertToast,
@@ -10,6 +10,7 @@ import {
   Input,
   ModalForm,
   Select,
+  TextArea,
 } from "@/components/ui";
 import { AppError, formatZodError } from "@/lib/http";
 import { validateAndSanitizeForm } from "@/lib/security-client";
@@ -23,8 +24,13 @@ import {
   type FormatBuktiInput,
 } from "../schemas/target.schema";
 import {
+  JENIS_HASIL_SKP_VALUES,
+  KATEGORI_TARGET_META,
+  KATEGORI_TARGET_VALUES,
   STATUS_ISIAN_BUKTI_VALUES,
   TIPE_DATA_BUKTI_VALUES,
+  type JenisHasilSkpType,
+  type KategoriTargetType,
   type MasterTargetItem,
 } from "../types";
 
@@ -41,11 +47,19 @@ const INITIAL_FORMAT_BUKTI: FormatBuktiInput[] = [
 ];
 
 const SATUAN_OPTIONS = [
-  "Artikel",
-  "Buku",
-  "Kegiatan",
-  "Rapat",
   "Mahasiswa",
+  "Artikel",
+  "Publikasi",
+  "Mata Kuliah",
+  "Kegiatan",
+  "Rupiah",
+  "Alumni",
+  "Kerja Sama",
+  "Dosen",
+  "Responden",
+  "Issue",
+  "Buku",
+  "Rapat",
   "Sertifikat",
   "Dokumen",
 ];
@@ -54,7 +68,7 @@ export function TargetFormModal({
   isOpen,
   onClose,
   editingTarget,
-  suggestedCode = "T-06",
+  suggestedCode = "IKU-01",
   isLoading = false,
 }: TargetFormModalProps) {
   const isEditing = Boolean(editingTarget);
@@ -65,9 +79,17 @@ export function TargetFormModal({
   const [kodeTarget, setKodeTarget] = useState(
     () => editingTarget?.kodeTarget ?? suggestedCode,
   );
-  const [level, setLevel] = useState("Prodi");
+  const [kategori, setKategori] = useState<KategoriTargetType>(
+    () => editingTarget?.kategori ?? "IKU",
+  );
+  const [jenisHasil, setJenisHasil] = useState<JenisHasilSkpType>(
+    () => editingTarget?.jenisHasil ?? "Utama",
+  );
   const [namaTarget, setNamaTarget] = useState(
     () => editingTarget?.namaTarget ?? "",
+  );
+  const [deskripsiIndikator, setDeskripsiIndikator] = useState(
+    () => editingTarget?.deskripsiIndikator ?? "",
   );
   const [kuantitasTotal, setKuantitasTotal] = useState(() =>
     editingTarget ? String(editingTarget.kuantitasTotal) : "",
@@ -88,29 +110,6 @@ export function TargetFormModal({
   );
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (isOpen) {
-      setKodeTarget(editingTarget?.kodeTarget ?? suggestedCode);
-      setLevel("Prodi");
-      setNamaTarget(editingTarget?.namaTarget ?? "");
-      setKuantitasTotal(editingTarget ? String(editingTarget.kuantitasTotal) : "");
-      setSatuan(editingTarget?.satuan ?? "");
-      setTahun(editingTarget ? String(editingTarget.tahun) : "2026");
-      setFormatBukti(
-        editingTarget
-          ? editingTarget.formatBukti.map((fb) => ({
-              id: fb.id,
-              namaField: fb.namaField,
-              tipeData: fb.tipeData,
-              statusIsian: fb.statusIsian,
-            }))
-          : INITIAL_FORMAT_BUKTI.map((item) => ({ ...item })),
-      );
-      setFieldErrors({});
-      setFormError(null);
-    }
-  }, [isOpen, editingTarget, suggestedCode]);
 
   function handleAddFormatField() {
     setFormatBukti((prev) => [
@@ -141,7 +140,10 @@ export function TargetFormModal({
 
     const sanitized = validateAndSanitizeForm({
       kodeTarget,
+      kategori,
+      jenisHasil,
       namaTarget,
+      deskripsiIndikator: deskripsiIndikator.trim() || undefined,
       kuantitasTotal: Number(kuantitasTotal),
       satuan,
       tahun: Number(tahun),
@@ -213,38 +215,64 @@ export function TargetFormModal({
       <form onSubmit={handleSubmit} className="space-y-4" noValidate>
         {formError && <Alert status="error">{formError}</Alert>}
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <Input
             name="kodeTarget"
             label="Kode"
             isLoading={isLoading}
-            placeholder="T-06"
+            placeholder="IKU-01"
             value={kodeTarget}
             onChange={(e) => setKodeTarget(e.target.value)}
             error={fieldErrors.kodeTarget}
           />
 
           <Select
-            id="target-level"
-            label="Level"
+            id="target-kategori"
+            label="Kategori SKP"
             isLoading={isLoading}
-            value={level}
-            onChange={(e) => setLevel(e.target.value)}
-            options={[
-              { value: "Prodi", label: "Prodi" },
-              { value: "Dosen", label: "Dosen" },
-            ]}
+            value={kategori}
+            onChange={(e) => setKategori(e.target.value as KategoriTargetType)}
+            error={fieldErrors.kategori}
+            options={KATEGORI_TARGET_VALUES.map((k) => ({
+              value: k,
+              label: `${k} · ${KATEGORI_TARGET_META[k].source}`,
+            }))}
+          />
+
+          <Select
+            id="target-jenis-hasil"
+            label="Jenis Hasil"
+            isLoading={isLoading}
+            value={jenisHasil}
+            onChange={(e) =>
+              setJenisHasil(e.target.value as JenisHasilSkpType)
+            }
+            error={fieldErrors.jenisHasil}
+            options={JENIS_HASIL_SKP_VALUES.map((j) => ({
+              value: j,
+              label: j === "Utama" ? "A. Utama" : "B. Tambahan",
+            }))}
           />
         </div>
 
         <Input
           name="namaTarget"
-          label="Nama target"
+          label="Nama indikator / target"
           isLoading={isLoading}
-          placeholder="Publikasi buku ajar atau monograf"
+          placeholder="Mahasiswa Diploma dan Sarjana berprestasi di luar Program Studi"
           value={namaTarget}
           onChange={(e) => setNamaTarget(e.target.value)}
           error={fieldErrors.namaTarget}
+        />
+
+        <TextArea
+          id="target-deskripsi-indikator"
+          label="Ukuran keberhasilan / keterangan target (opsional)"
+          rows={2}
+          placeholder="Contoh: 30% dari total 405 mahasiswa aktif = 121 mahasiswa berprestasi tingkat regional/nasional/internasional"
+          value={deskripsiIndikator}
+          onChange={(e) => setDeskripsiIndikator(e.target.value)}
+          error={fieldErrors.deskripsiIndikator}
         />
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">

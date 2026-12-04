@@ -16,6 +16,18 @@ enum Role {
   Admin_SSO
 }
 
+enum KategoriTarget {
+  IKU
+  IKK
+  IKF
+  IKP
+}
+
+enum JenisHasilSkp {
+  Utama
+  Tambahan
+}
+
 enum TipeDataBukti {
   Teks
   Angka
@@ -98,15 +110,21 @@ model users {
 }
 
 model master_target {
-  id              String @id @default(uuid()) @db.Char(36)
-  kode_target     String @unique @db.VarChar(50)
-  nama_target     String @db.VarChar(255)
-  kuantitas_total Int
-  satuan          String @db.VarChar(50)
-  tahun           Int    @db.Year
+  id                  String         @id @default(uuid()) @db.Char(36)
+  kode_target         String         @unique @db.VarChar(50)
+  kategori            KategoriTarget @default(IKU)
+  jenis_hasil         JenisHasilSkp  @default(Utama)
+  nama_target         String         @db.VarChar(255)
+  deskripsi_indikator String?        @db.Text
+  kuantitas_total     Int
+  satuan              String         @db.VarChar(50)
+  tahun               Int            @db.Year
 
   format_bukti    format_bukti[]
   tiket_penugasan tiket_penugasan[]
+
+  @@index([kategori])
+  @@index([tahun])
 }
 
 model format_bukti {

@@ -10,6 +10,7 @@ import {
   createTargetApi,
   deleteTargetApi,
   fetchTargetsApi,
+  importTargetsApi,
   updateTargetApi,
 } from "../api";
 import type { MasterTargetInput } from "../schemas/target.schema";
@@ -56,6 +57,17 @@ export function useDeleteTarget() {
 
   return useMutation({
     mutationFn: (id: string) => deleteTargetApi(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: TARGETS_QUERY_KEY });
+    },
+  });
+}
+
+export function useImportTargets() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (items: MasterTargetInput[]) => importTargetsApi(items),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: TARGETS_QUERY_KEY });
     },

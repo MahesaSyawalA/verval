@@ -1,5 +1,7 @@
 import { z } from "zod";
 import {
+  JENIS_HASIL_SKP_VALUES,
+  KATEGORI_TARGET_VALUES,
   STATUS_ISIAN_BUKTI_VALUES,
   TIPE_DATA_BUKTI_VALUES,
 } from "../types";
@@ -23,13 +25,29 @@ export const masterTargetSchema = z.object({
   kodeTarget: z
     .string()
     .trim()
-    .min(2, "Kode target wajib diisi (contoh: T-06).")
+    .min(2, "Kode target wajib diisi (contoh: IKU-01).")
     .max(50, "Kode target maksimal 50 karakter."),
+  kategori: z
+    .enum(KATEGORI_TARGET_VALUES, {
+      message: "Kategori target harus IKU, IKK, IKF, atau IKP.",
+    })
+    .default("IKU"),
+  jenisHasil: z
+    .enum(JENIS_HASIL_SKP_VALUES, {
+      message: "Jenis hasil SKP harus Utama atau Tambahan.",
+    })
+    .default("Utama"),
   namaTarget: z
     .string()
     .trim()
     .min(3, "Nama target wajib diisi (minimal 3 karakter).")
     .max(255, "Nama target maksimal 255 karakter."),
+  deskripsiIndikator: z
+    .string()
+    .trim()
+    .max(2000, "Deskripsi indikator maksimal 2000 karakter.")
+    .optional()
+    .nullable(),
   kuantitasTotal: z.coerce
     .number()
     .int("Kuantitas harus berupa bilangan bulat.")
@@ -49,5 +67,13 @@ export const masterTargetSchema = z.object({
     .min(1, "Minimal 1 format isian bukti harus ditambahkan."),
 });
 
+export const bulkImportTargetsSchema = z.object({
+  items: z
+    .array(masterTargetSchema)
+    .min(1, "Minimal 1 baris target diperlukan untuk impor.")
+    .max(100, "Maksimal 100 baris target dalam satu kali impor."),
+});
+
 export type MasterTargetInput = z.infer<typeof masterTargetSchema>;
 export type FormatBuktiInput = z.infer<typeof formatBuktiItemSchema>;
+export type BulkImportTargetsInput = z.infer<typeof bulkImportTargetsSchema>;

@@ -15,7 +15,10 @@ function mapTargetRecord(record: RawTargetWithRelations): MasterTargetItem {
   return {
     id: record.id,
     kodeTarget: record.kode_target,
+    kategori: record.kategori,
+    jenisHasil: record.jenis_hasil,
     namaTarget: record.nama_target,
+    deskripsiIndikator: record.deskripsi_indikator ?? null,
     kuantitasTotal: record.kuantitas_total,
     kuantitasDitugaskan,
     satuan: record.satuan,
@@ -55,11 +58,14 @@ export async function findAllTargets(
   const records = await db.master_target.findMany({
     where: {
       ...(filter?.tahun ? { tahun: filter.tahun } : {}),
+      ...(filter?.kategori ? { kategori: filter.kategori } : {}),
+      ...(filter?.jenisHasil ? { jenis_hasil: filter.jenisHasil } : {}),
       ...(search
         ? {
             OR: [
               { kode_target: { contains: search } },
               { nama_target: { contains: search } },
+              { deskripsi_indikator: { contains: search } },
             ],
           }
         : {}),
@@ -89,7 +95,10 @@ export async function insertTarget(
   const created = await db.master_target.create({
     data: {
       kode_target: input.kodeTarget.trim(),
+      kategori: input.kategori,
+      jenis_hasil: input.jenisHasil,
       nama_target: input.namaTarget.trim(),
+      deskripsi_indikator: input.deskripsiIndikator?.trim() || null,
       kuantitas_total: input.kuantitasTotal,
       satuan: input.satuan.trim(),
       tahun: input.tahun,
@@ -160,7 +169,10 @@ export async function updateTargetRecord(
       where: { id },
       data: {
         kode_target: input.kodeTarget.trim(),
+        kategori: input.kategori,
+        jenis_hasil: input.jenisHasil,
         nama_target: input.namaTarget.trim(),
+        deskripsi_indikator: input.deskripsiIndikator?.trim() || null,
         kuantitas_total: input.kuantitasTotal,
         satuan: input.satuan.trim(),
         tahun: input.tahun,
