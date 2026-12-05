@@ -119,19 +119,19 @@ export function NotificationDropdown({
   }
 
   return (
-    <div ref={containerRef} className="relative">
+    <div ref={containerRef} className="sm:relative">
       <button
         type="button"
         aria-label="Notifikasi"
         aria-expanded={isOpen}
         onClick={() => setIsOpen((prev) => !prev)}
-        className="relative flex h-12 w-12 items-center justify-center rounded-full bg-card text-ink shadow-xs border border-border-soft/70 hover:bg-primary-50 transition-colors cursor-pointer"
+        className="relative flex h-10 w-10 sm:h-12 sm:w-12 items-center justify-center rounded-full bg-card text-ink shadow-xs border border-border-soft/70 hover:bg-primary-50 transition-colors cursor-pointer"
       >
-        <Bell className="h-5 w-5" />
+        <Bell className="h-4 w-4 sm:h-5 sm:w-5" />
         {unreadCount > 0 ? (
           <span
             data-testid="notifikasi-unread-dot"
-            className="absolute top-3 right-3 h-2.5 w-2.5 rounded-full bg-accent ring-2 ring-card"
+            className="absolute top-2 right-2 sm:top-3 sm:right-3 h-2.5 w-2.5 rounded-full bg-accent ring-2 ring-card"
           />
         ) : null}
       </button>
@@ -140,9 +140,9 @@ export function NotificationDropdown({
         <div
           role="dialog"
           aria-label="Panel Notifikasi"
-          className="absolute right-0 top-14 z-50 w-[calc(100vw-2rem)] max-w-[390px] sm:w-[390px] rounded-[24px] border border-border-soft bg-card p-4 shadow-xl"
+          className="absolute inset-x-4 top-full mt-2 z-50 flex max-h-[calc(100dvh-6rem)] flex-col rounded-[24px] border border-border-soft bg-card p-4 shadow-xl sm:inset-x-auto sm:right-0 sm:top-14 sm:mt-0 sm:w-[390px]"
         >
-          <div className="mb-3 flex items-center justify-between px-1">
+          <div className="mb-3 flex shrink-0 items-center justify-between px-1">
             <h2 className="font-heading text-body font-bold text-ink">
               Notifikasi
             </h2>
@@ -161,7 +161,7 @@ export function NotificationDropdown({
               Belum ada notifikasi terbaru.
             </div>
           ) : (
-            <div className="max-h-[420px] space-y-2.5 overflow-y-auto no-scrollbar pr-0.5">
+            <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto no-scrollbar pr-0.5 sm:max-h-[420px]">
               {displayedItems.map((item) => {
                 const badge = getNotifikasiBadgeProps(item.tipeNotifikasi);
                 return (

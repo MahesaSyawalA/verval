@@ -29,32 +29,34 @@ export function Topbar({
 
   return (
     <header className="sticky top-0 z-40 -mx-4 -mt-5 mb-5 px-4 py-3 sm:-mx-7 sm:-mt-6 sm:mb-6 sm:px-7 bg-surface/90 backdrop-blur-md border-b border-border-soft/60 transition-all lg:relative lg:z-40 lg:bg-transparent lg:backdrop-blur-none lg:border-none lg:p-0 lg:m-0 lg:pb-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex items-center justify-between gap-2 sm:gap-3">
         {/* Left Side: Hamburger Trigger (mobile/tablet) + Logo + Greeting */}
-        <div className="flex items-center gap-3">
+        <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
           <button
             type="button"
             onClick={onOpenMobileMenu}
             aria-label="Buka menu navigasi"
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-card text-ink shadow-xs border border-border-soft/70 hover:bg-primary-50 hover:text-brand transition-colors cursor-pointer lg:hidden"
+            className="flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-2xl bg-card text-ink shadow-xs border border-border-soft/70 hover:bg-primary-50 hover:text-brand transition-colors cursor-pointer lg:hidden"
           >
             <Menu className="h-5 w-5" />
           </button>
 
-          <BrandLogo />
+          <div className="shrink-0">
+            <BrandLogo />
+          </div>
 
-          <div>
-            <h1 className="font-heading text-body-md sm:text-h5 font-bold text-ink leading-tight">
+          <div className="min-w-0">
+            <h1 className="truncate font-heading text-body-sm sm:text-h5 font-bold text-ink leading-tight">
               Halo, {greetingName}!
             </h1>
-            <p className="hidden sm:block text-body-sm text-ink-muted">
+            <p className="hidden sm:block truncate text-body-sm text-ink-muted">
               {resolvedSubtitle}
             </p>
           </div>
         </div>
 
         {/* Right Side: Search + Notifications */}
-        <div className="flex items-center gap-2 sm:gap-3">
+        <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-3">
           {/* Desktop & Tablet Search Bar */}
           <div className="relative hidden md:flex items-center w-72 lg:w-96 rounded-full bg-card pl-5 pr-1.5 py-1.5 shadow-xs border border-border-soft/70 transition-all duration-200 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/15">
             <BareInput
@@ -77,12 +79,12 @@ export function Topbar({
             type="button"
             onClick={() => setShowMobileSearch((prev) => !prev)}
             aria-label={showMobileSearch ? "Tutup pencarian" : "Buka pencarian"}
-            className="flex md:hidden h-11 w-11 items-center justify-center rounded-full bg-card text-ink shadow-xs border border-border-soft/70 hover:bg-primary-50 transition-colors cursor-pointer"
+            className="flex md:hidden h-10 w-10 items-center justify-center rounded-full bg-card text-ink shadow-xs border border-border-soft/70 hover:bg-primary-50 transition-colors cursor-pointer"
           >
             {showMobileSearch ? (
-              <X className="h-5 w-5" />
+              <X className="h-4 w-4" />
             ) : (
-              <Search className="h-5 w-5" />
+              <Search className="h-4 w-4" />
             )}
           </button>
 
