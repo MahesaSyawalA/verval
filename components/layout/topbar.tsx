@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Menu, MessageSquare, Search, X } from "lucide-react";
+import { Menu, Search, X } from "lucide-react";
 import { ROLE_METADATA, type UserRole } from "@/config/roles";
 import { getGreetingName } from "@/lib/utils";
 import { NotificationDropdown } from "@/modules/notifikasi";
@@ -53,7 +53,7 @@ export function Topbar({
           </div>
         </div>
 
-        {/* Right Side: Search + Messages + Notifications */}
+        {/* Right Side: Search + Notifications */}
         <div className="flex items-center gap-2 sm:gap-3">
           {/* Desktop & Tablet Search Bar */}
           <div className="relative hidden md:flex items-center w-72 lg:w-96 rounded-full bg-card pl-5 pr-1.5 py-1.5 shadow-xs border border-border-soft/70 transition-all duration-200 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/15">
@@ -84,15 +84,6 @@ export function Topbar({
             ) : (
               <Search className="h-5 w-5" />
             )}
-          </button>
-
-          <button
-            type="button"
-            aria-label="Pesan"
-            className="relative flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-full bg-card text-ink shadow-xs border border-border-soft/70 hover:bg-primary-50 transition-colors cursor-pointer"
-          >
-            <MessageSquare className="h-5 w-5" />
-            <span className="absolute top-2.5 right-2.5 sm:top-3 sm:right-3 h-2 w-2 rounded-full bg-accent" />
           </button>
 
           <NotificationDropdown userId={userId} />
