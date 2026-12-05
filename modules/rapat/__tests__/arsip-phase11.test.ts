@@ -51,6 +51,9 @@ describe("Phase 11 — Arsip Rapat & Kelengkapan UANG", () => {
       metode_undangan: "Generate_Otomatis",
       file_undangan: "undangan/mutu.pdf",
       status_rapat: "Selesai",
+      nomor_surat: null,
+      file_daftar_hadir: null,
+      peserta_tambahan: null,
       notulis: {
         id: "u-budi",
         nip: "198801012015041001",
@@ -58,6 +61,8 @@ describe("Phase 11 — Arsip Rapat & Kelengkapan UANG", () => {
         email: "budi@upi.edu",
         role: "Dosen",
         password: "hash",
+        pangkat_golongan: null,
+        jabatan: null,
       },
       peserta_rapat: [
         {
@@ -75,6 +80,8 @@ describe("Phase 11 — Arsip Rapat & Kelengkapan UANG", () => {
             email: "budi@upi.edu",
             role: "Dosen",
             password: "hash",
+            pangkat_golongan: null,
+            jabatan: null,
           },
         },
       ],
@@ -95,6 +102,8 @@ describe("Phase 11 — Arsip Rapat & Kelengkapan UANG", () => {
           email: "budi@upi.edu",
           role: "Dosen",
           password: "hash",
+          pangkat_golongan: null,
+          jabatan: null,
         },
       },
       dokumentasi: [],

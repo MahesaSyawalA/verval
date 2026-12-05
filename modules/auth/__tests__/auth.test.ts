@@ -68,6 +68,8 @@ describe("Auth Module, Session, and Route Guard (Phase 02)", () => {
             email: "iqbal@upi.edu",
             role: "Kaprodi",
             password: mockPasswordHash,
+            pangkat_golongan: null,
+            jabatan: null,
           };
         }
         return null;

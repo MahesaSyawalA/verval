@@ -28,6 +28,9 @@ const SAMPLE_RAPAT: RapatItem = {
   peserta: [],
   notulensi: null,
   dokumentasi: [],
+  nomorSurat: null,
+  fileDaftarHadir: null,
+  pesertaTambahan: [],
   uangStatus: {
     U: true,
     A: false,

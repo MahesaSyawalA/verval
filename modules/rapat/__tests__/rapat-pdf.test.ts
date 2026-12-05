@@ -107,6 +107,8 @@ describe("Official UPI PDF Generators (Undangan & Daftar Hadir)", () => {
           "<ol><li><p>Tim Kurikulum menyusun template portofolio.</p></li><li><p>Notulis membagikan hasil rapat ke seluruh dosen.</p></li></ol>",
         fileLampiran: null,
         statusNotulensi: "Final",
+        dibuatOlehId: "dosen-indira",
+        dibuatOlehNama: "Indira Maharani",
       },
     };
 
