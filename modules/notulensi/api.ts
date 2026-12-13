@@ -1,5 +1,8 @@
 import { apiFetch } from "@/lib/http";
-import type { SaveNotulensiInput } from "./schemas/notulensi.schema";
+import type {
+  CreateTindakLanjutTiketInput,
+  SaveNotulensiInput,
+} from "./schemas/notulensi.schema";
 import type { NotulensiItem } from "./types";
 
 export async function saveNotulensiRapatApi(
@@ -10,4 +13,17 @@ export async function saveNotulensiRapatApi(
     method: "POST",
     body: JSON.stringify(input),
   });
+}
+
+export async function createTindakLanjutTiketApi(
+  rapatId: string,
+  input: CreateTindakLanjutTiketInput,
+): Promise<{ data: { id: string; kodeTiket: string } }> {
+  return apiFetch<{ data: { id: string; kodeTiket: string } }>(
+    `/api/rapat/${rapatId}/notulensi/tindak-lanjut`,
+    {
+      method: "POST",
+      body: JSON.stringify(input),
+    },
+  );
 }

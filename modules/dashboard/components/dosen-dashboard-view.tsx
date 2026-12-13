@@ -15,12 +15,15 @@ import {
   chartColor,
 } from "@/components/charts";
 import {
+  Alert,
+  Button,
   Card,
   DataTable,
   type DataTableColumn,
   StatCard,
   StatusChip,
 } from "@/components/ui";
+import { getErrorMessage } from "@/lib/http";
 import { cn } from "@/lib/utils";
 import { useDosenDashboard } from "../hooks/use-dashboard";
 import type {
@@ -37,10 +40,13 @@ export function DosenDashboardView({ initialData }: DosenDashboardViewProps) {
   const [selectedYear, setSelectedYear] = useState<string>("Semua");
   const numericYear =
     selectedYear === "Semua" ? undefined : Number(selectedYear);
-  const { data = initialData, isFetching } = useDosenDashboard(
-    initialData,
-    numericYear,
-  );
+  const {
+    data = initialData,
+    isFetching,
+    isError,
+    error,
+    refetch,
+  } = useDosenDashboard(initialData, numericYear);
 
   const columns: DataTableColumn<DashboardTicketSummaryRow>[] = [
     {
@@ -85,6 +91,30 @@ export function DosenDashboardView({ initialData }: DosenDashboardViewProps) {
 
   return (
     <div className="space-y-6">
+      {/* DEF-17: Tampilkan pesan error saat gagal memuat data periode SKP (mis. offline) */}
+      {isError && (
+        <Alert
+          status="danger"
+          title="Gagal memuat data dashboard"
+          className="flex flex-wrap items-center justify-between gap-3"
+        >
+          <span>
+            {getErrorMessage(
+              error,
+              "Tidak dapat terhubung ke server untuk memuat data periode terpilih.",
+            )}
+          </span>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => void refetch()}
+            className="ml-auto shrink-0"
+          >
+            Coba Lagi
+          </Button>
+        </Alert>
+      )}
+
       {/* Ringkasan Kinerja SKP Saya (IKU/IKK/IKF/IKP) + Filter Tahun */}
       <SkpOverviewSection
         title="Ringkasan Kinerja SKP Saya"

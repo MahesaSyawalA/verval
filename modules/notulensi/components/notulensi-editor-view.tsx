@@ -1,6 +1,6 @@
 "use client";
 
-import { Download, Eye } from "lucide-react";
+import { Download, Eye, TicketPlus } from "lucide-react";
 import { useState } from "react";
 import { Alert, Button, Card, ErrorState, RichTextEditor, Skeleton, StatusChip, TextAreaSkeleton, alertToast } from "@/components/ui";
 import { getErrorMessage } from "@/lib/http";
@@ -19,6 +19,7 @@ import {
 import { useSaveNotulensi } from "../hooks/use-notulensi";
 import { saveNotulensiSchema } from "../schemas/notulensi.schema";
 import type { StatusNotulensiType } from "../types";
+import { TindakLanjutTiketModal } from "./tindak-lanjut-tiket-modal";
 
 export interface NotulensiEditorViewProps {
   rapatId: string;
@@ -61,6 +62,7 @@ function NotulensiEditorForm({
     () => rapat.notulensi?.tindakLanjut ?? "",
   );
   const [previewOpen, setPreviewOpen] = useState(false);
+  const [followUpModalOpen, setFollowUpModalOpen] = useState(false);
 
   const currentStatus: StatusNotulensiType =
     rapat.notulensi?.statusNotulensi ?? "Draf";
@@ -426,7 +428,34 @@ function NotulensiEditorForm({
             </Button>
           </div>
         </Card>
+
+        {/* DEF-13: Konversi Tindak Lanjut Notulensi menjadi Tiket Penugasan SKP */}
+        <Card className="p-6 space-y-3">
+          <h3 className="font-heading text-h6 font-bold text-ink">
+            Tindak Lanjut ke Tiket SKP
+          </h3>
+          <p className="text-body-sm text-ink-muted">
+            Konversikan keputusan atau tindak lanjut rapat ini langsung menjadi
+            tiket penugasan SKP untuk dosen terkait.
+          </p>
+          <Button
+            variant="primary"
+            size="md"
+            fullWidth
+            leftIcon={<TicketPlus className="h-4 w-4" />}
+            onClick={() => setFollowUpModalOpen(true)}
+          >
+            Konversi ke Tiket SKP
+          </Button>
+        </Card>
       </div>
+
+      <TindakLanjutTiketModal
+        key={followUpModalOpen ? `tl-${rapat.id}` : "tl-closed"}
+        isOpen={followUpModalOpen}
+        onClose={() => setFollowUpModalOpen(false)}
+        rapat={rapat}
+      />
 
       <PreviewNotulensiModal
         key={previewOpen ? "notulensi-preview-open" : "notulensi-preview-closed"}

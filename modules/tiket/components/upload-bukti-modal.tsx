@@ -272,7 +272,8 @@ export function UploadBuktiModal({
           </Alert>
         )}
 
-        {/* Unggah Berkas Bukti Pendukung */}
+        {/* DEF-15: Tampilkan unggah berkas hanya jika Master Target memiliki field bertipe File */}
+        {ticket.formatBukti.some((f) => f.tipeData === "File") && (
         <div className="space-y-2.5">
           <span className="block text-body-sm font-semibold text-ink">
             Berkas Bukti #{targetUrutan} (Opsional)
@@ -325,6 +326,7 @@ export function UploadBuktiModal({
             </div>
           ) : null}
         </div>
+        )}
 
         {/* Dynamic Fields from format_bukti */}
         <div className="space-y-3 pt-1">
