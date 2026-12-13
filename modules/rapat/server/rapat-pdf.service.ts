@@ -748,7 +748,7 @@ export async function generateNotulensiPdf(
 
   // Judul NOTULENSI RAPAT (Bold + Underline, center; tandai DRAF jika belum Final — DEF-08)
   const isDraftNotulensi =
-    !rapat.notulensi || rapat.notulensi.status !== "Final";
+    !rapat.notulensi || rapat.notulensi.statusNotulensi !== "Final";
   const titleText = isDraftNotulensi
     ? "NOTULENSI RAPAT (DRAF)"
     : "NOTULENSI RAPAT";

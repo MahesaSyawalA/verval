@@ -26,8 +26,8 @@ export function TindakLanjutTiketModal({
   onClose,
   rapat,
 }: TindakLanjutTiketModalProps) {
-  const { data: targetRes, isLoading: isLoadingTargets } = useTargets();
-  const targets = targetRes?.data ?? [];
+  const { data: targetData, isLoading: isLoadingTargets } = useTargets();
+  const targets = targetData ?? [];
   const createMutation = useCreateTindakLanjutTiket(rapat.id);
 
   const [targetId, setTargetId] = useState("");
