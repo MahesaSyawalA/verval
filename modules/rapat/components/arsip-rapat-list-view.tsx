@@ -40,6 +40,28 @@ export function ArsipRapatListView() {
     };
   }, [allRapat]);
 
+  // DEF-10/DEF-18: Bangun opsi filter bulan secara dinamis dari seluruh data rapat (terbaru -> terlama)
+  const monthOptions = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const r of allRapat) {
+      const d = new Date(r.tanggal);
+      if (Number.isNaN(d.getTime())) continue;
+      const ym = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+      if (!map.has(ym)) {
+        const label = d.toLocaleDateString("id-ID", {
+          month: "long",
+          year: "numeric",
+          timeZone: "UTC",
+        });
+        map.set(ym, label.charAt(0).toUpperCase() + label.slice(1));
+      }
+    }
+    const sorted = Array.from(map.entries())
+      .sort(([a], [b]) => b.localeCompare(a))
+      .map(([value, label]) => ({ value, label }));
+    return [{ value: "ALL", label: "Semua bulan" }, ...sorted];
+  }, [allRapat]);
+
   const filteredRapat = useMemo(() => {
     return allRapat.filter((r) => {
       if (completenessFilter === "COMPLETE" && !r.uangStatus.isComplete) {
@@ -131,11 +153,7 @@ export function ArsipRapatListView() {
             onChange={(e) => setMonthFilter(e.target.value)}
             leftIcon={<Calendar className="h-4 w-4" />}
             className="w-auto min-w-[175px]"
-            options={[
-              { value: "ALL", label: "Semua bulan" },
-              { value: "2026-10", label: "Oktober 2026" },
-              { value: "2026-09", label: "September 2026" },
-            ]}
+            options={monthOptions}
           />
         </div>
 
@@ -230,7 +248,9 @@ export function ArsipRapatListView() {
       {/* Footer */}
       <div className="flex items-center justify-between pt-2 text-body-sm text-ink-muted">
         <span>
-          Menampilkan 1–{filteredRapat.length} dari {counts.total} rapat
+          {filteredRapat.length === 0
+            ? `Menampilkan 0 dari ${counts.total} rapat`
+            : `Menampilkan 1–${filteredRapat.length} dari ${counts.total} rapat`}
         </span>
         <div className="flex items-center gap-1.5">
           <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary font-heading text-body-sm font-bold text-white">

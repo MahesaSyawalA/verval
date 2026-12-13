@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import type { UserRole } from "@/config/roles";
 import { LogoutConfirmModal } from "./logout-confirm-modal";
@@ -26,7 +25,6 @@ export function DashboardShell({
   onLogout,
   children,
 }: DashboardShellProps) {
-  const router = useRouter();
   const fullName = user?.namaLengkap || "Pengguna";
   const role = user?.role || ("Dosen" as UserRole);
   const userId = user?.id || "";
@@ -43,7 +41,8 @@ export function DashboardShell({
     if (onLogout) {
       onLogout();
     } else {
-      router.push("/logout");
+      // Hard navigation untuk menghapus Next.js Client Router Cache & React Query cache (DEF-21)
+      window.location.replace("/logout");
     }
   }
 

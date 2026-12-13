@@ -97,7 +97,7 @@ export function ProfileSessionCard() {
         onClose={() => setLogoutOpen(false)}
         onConfirm={() => {
           setLogoutOpen(false);
-          router.push("/logout");
+          window.location.replace("/logout");
         }}
       />
     </>

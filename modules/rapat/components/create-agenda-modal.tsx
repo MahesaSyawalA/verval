@@ -58,7 +58,10 @@ export function CreateAgendaModal({
     () => editingRapat?.format ?? "Luring",
   );
   const [lokasi, setLokasi] = useState(() => editingRapat?.lokasi ?? "");
-  const kaprodiOption = userOptions.find((u) => u.role === "Kaprodi");
+  const OFFICIAL_KAPRODI_RPL_NIP = "920190219910328101";
+  const kaprodiOption =
+    userOptions.find((u) => u.nip === OFFICIAL_KAPRODI_RPL_NIP) ??
+    userOptions.find((u) => u.role === "Kaprodi");
   const kaprodiId = kaprodiOption?.id ?? null;
 
   const withDefaultKaprodi = (ids: string[]) =>
@@ -117,6 +120,8 @@ export function CreateAgendaModal({
   const selectedPeserta = userOptions
     .filter((u) => pesertaIds.includes(u.id))
     .sort((a, b) => {
+      if (a.id === kaprodiId && b.id !== kaprodiId) return -1;
+      if (b.id === kaprodiId && a.id !== kaprodiId) return 1;
       if (a.role === "Kaprodi" && b.role !== "Kaprodi") return -1;
       if (b.role === "Kaprodi" && a.role !== "Kaprodi") return 1;
       return a.namaLengkap.localeCompare(b.namaLengkap, "id-ID");
@@ -185,6 +190,13 @@ export function CreateAgendaModal({
       alertToast.error(
         parsed.error.issues[0]?.message ?? "Data agenda rapat belum lengkap.",
       );
+      return;
+    }
+
+    // DEF-24: Cegah tanggal lampau (< hari ini) saat membuat agenda rapat baru
+    const todayIso = new Date().toLocaleDateString("en-CA");
+    if (!editingRapat && parsed.data.tanggal < todayIso) {
+      alertToast.error("Tanggal rapat tidak boleh lebih awal dari hari ini.");
       return;
     }
 

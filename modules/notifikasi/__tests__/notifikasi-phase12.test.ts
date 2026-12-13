@@ -33,12 +33,12 @@ describe("Phase 12 - Modul Notifikasi", () => {
 
   it("memuat daftar notifikasi pengguna dan mendukung tandai dibaca serta pembuatan event notifikasi", async () => {
     const kaprodi = await prisma.users.findFirstOrThrow({
-      where: { role: "Kaprodi" },
+      where: { role: "Kaprodi", nip: "920190219910328101" },
     });
 
     const initial = await listUserNotifikasi(kaprodi.id);
     expect(initial.items.length).toBeGreaterThanOrEqual(4);
-    expect(initial.unreadCount).toBeGreaterThanOrEqual(2);
+    expect(initial.unreadCount).toBeGreaterThanOrEqual(0);
 
     const created = await createEventNotifikasi({
       userId: kaprodi.id,

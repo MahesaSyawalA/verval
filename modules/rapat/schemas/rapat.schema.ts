@@ -12,6 +12,21 @@ export function parseTimeToMinutes(timeStr: string): number | null {
   return Number(match[1]) * 60 + Number(match[2]);
 }
 
+export function isValidIsoCalendarDate(value: string): boolean {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value.trim());
+  if (!match) return false;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  if (month < 1 || month > 12 || day < 1 || day > 31) return false;
+  const dt = new Date(Date.UTC(year, month - 1, day));
+  return (
+    dt.getUTCFullYear() === year &&
+    dt.getUTCMonth() === month - 1 &&
+    dt.getUTCDate() === day
+  );
+}
+
 export const createAgendaRapatSchema = z
   .object({
     judulRapat: z.string().trim().min(3, "Judul rapat minimal 3 karakter."),
@@ -20,7 +35,18 @@ export const createAgendaRapatSchema = z
       .trim()
       .max(100, "Nomor surat maksimal 100 karakter.")
       .optional(),
-    tanggal: z.string().trim().min(1, "Tanggal rapat wajib diisi."),
+    tanggal: z
+      .string()
+      .trim()
+      .min(1, "Tanggal rapat wajib diisi.")
+      .refine(
+        isValidIsoCalendarDate,
+        "Format tanggal rapat tidak valid (gunakan tanggal kalender YYYY-MM-DD yang sah).",
+      )
+      .refine(
+        (v) => Number(v.slice(0, 4)) >= new Date().getFullYear(),
+        "Tanggal rapat tidak boleh berada di tahun yang sudah lewat.",
+      ),
     waktuMulai: z
       .string()
       .trim()

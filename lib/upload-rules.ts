@@ -52,9 +52,43 @@ export function isUploadFolder(value: unknown): value is UploadFolder {
   );
 }
 
+/** Ekstensi eksekusi/skrip berbahaya yang dilarang muncul di segmen mana pun (anti double-extension, DEF-28). */
+const DANGEROUS_EXTENSIONS = new Set([
+  "exe",
+  "sh",
+  "bat",
+  "cmd",
+  "msi",
+  "com",
+  "scr",
+  "dll",
+  "php",
+  "phtml",
+  "jsp",
+  "asp",
+  "aspx",
+  "js",
+  "mjs",
+  "cjs",
+  "html",
+  "htm",
+  "svg",
+  "vbs",
+  "ps1",
+]);
+
 export function isAllowedUpload(folder: UploadFolder, fileName: string): boolean {
-  const ext = fileName.split(".").pop()?.toLowerCase() ?? "";
-  return fileName.includes(".") && ALLOWED_EXTENSIONS[folder].includes(ext);
+  const baseName = fileName.split(/[\\/]/).pop()?.trim() ?? "";
+  if (!baseName.includes(".")) return false;
+  const parts = baseName.toLowerCase().split(".");
+  const finalExt = parts[parts.length - 1] ?? "";
+  if (!ALLOWED_EXTENSIONS[folder].includes(finalExt)) return false;
+  // Tolak double-extension berbahaya seperti "uji-kvv.exe.pdf" atau "shell.php.png"
+  const priorExtensions = parts.slice(1, -1);
+  if (priorExtensions.some((seg) => DANGEROUS_EXTENSIONS.has(seg))) {
+    return false;
+  }
+  return true;
 }
 
 export function canUploadToFolder(folder: UploadFolder, role: UserRole): boolean {

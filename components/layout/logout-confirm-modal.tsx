@@ -1,7 +1,6 @@
 "use client";
 
 import { LogOut } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ConfirmDialog } from "@/components/ui";
 
@@ -34,7 +33,6 @@ export function LogoutConfirmModal({
 }
 
 export function LogoutConfirmButton({ className }: { className?: string }) {
-  const router = useRouter();
   const [open, setOpen] = useState(false);
 
   return (
@@ -55,7 +53,7 @@ export function LogoutConfirmButton({ className }: { className?: string }) {
         onClose={() => setOpen(false)}
         onConfirm={() => {
           setOpen(false);
-          router.push("/logout");
+          window.location.replace("/logout");
         }}
       />
     </>

@@ -173,6 +173,23 @@ export function CreateTicketModal({
       return;
     }
 
+    // DEF-23: Cegah penugasan melebihi sisa kuota Master Target Prodi
+    if (selectedTarget && sisaSetelah < 0) {
+      const msg = `Total kuantitas penugasan melebihi target Prodi (+${formatTargetQuantity(Math.abs(sisaSetelah), satuanLabel)}). Kurangi kuantitas terlebih dahulu.`;
+      setFieldErrors({ assignments: msg });
+      alertToast.error(msg);
+      return;
+    }
+
+    // DEF-24: Cegah tenggat waktu di masa lalu (< hari ini)
+    const todayIso = new Date().toLocaleDateString("en-CA");
+    if (tenggatWaktu && tenggatWaktu < todayIso) {
+      const msg = "Tenggat waktu tidak boleh lebih awal dari hari ini.";
+      setFieldErrors({ tenggatWaktu: msg });
+      alertToast.error(msg);
+      return;
+    }
+
     const sanitizedMeta = validateAndSanitizeForm({
       targetId,
       tenggatWaktu,
@@ -258,7 +275,7 @@ export function CreateTicketModal({
             size="lg"
             fullWidth
             isLoading={isSubmitting}
-            disabled={isUploadingSurat}
+            disabled={isUploadingSurat || (Boolean(selectedTarget) && sisaSetelah < 0)}
           >
             {rows.length > 1
               ? `Buat ${rows.length} Tiket & Kirim`

@@ -80,6 +80,19 @@ describe("checkUploadPathname", () => {
       status: 400,
     });
   });
+
+  it("menolak berkas ber-ekstensi ganda berbahaya seperti uji-kvv.exe.pdf (DEF-28)", () => {
+    expect(checkUploadPathname("bukti/1-uji-kvv.exe.pdf", "Dosen")).toMatchObject({
+      ok: false,
+      status: 400,
+    });
+    expect(checkUploadPathname("dokumentasi/1-shell.php.png", "Dosen")).toMatchObject({
+      ok: false,
+      status: 400,
+    });
+    // Nama file dengan titik normal (mis. versi/tanggal) tetap diterima
+    expect(checkUploadPathname("bukti/1-laporan.v2.final.pdf", "Dosen").ok).toBe(true);
+  });
 });
 
 describe("allowedContentTypes", () => {

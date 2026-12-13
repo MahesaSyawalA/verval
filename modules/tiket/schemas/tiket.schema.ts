@@ -5,6 +5,34 @@ import {
   STATUS_TIKET_VALUES,
 } from "../types";
 
+function isValidIsoCalendarDate(value: string): boolean {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value.trim());
+  if (!match) return false;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  if (month < 1 || month > 12 || day < 1 || day > 31) return false;
+  const dt = new Date(Date.UTC(year, month - 1, day));
+  return (
+    dt.getUTCFullYear() === year &&
+    dt.getUTCMonth() === month - 1 &&
+    dt.getUTCDate() === day
+  );
+}
+
+const tenggatWaktuField = z
+  .string()
+  .trim()
+  .min(1, "Tenggat waktu wajib diisi.")
+  .refine(
+    isValidIsoCalendarDate,
+    "Format tenggat waktu tidak valid (gunakan tanggal kalender YYYY-MM-DD yang sah).",
+  )
+  .refine(
+    (v) => Number(v.slice(0, 4)) >= new Date().getFullYear(),
+    "Tenggat waktu tidak boleh berada di tahun yang sudah lewat.",
+  );
+
 export const createTiketSchema = z.object({
   targetId: z.string().trim().min(1, "Master target wajib dipilih."),
   dosenId: z.string().trim().min(1, "Dosen wajib dipilih."),
@@ -12,10 +40,7 @@ export const createTiketSchema = z.object({
     .number()
     .int("Kuantitas harus bilangan bulat.")
     .min(1, "Kuantitas dibebankan minimal 1."),
-  tenggatWaktu: z
-    .string()
-    .trim()
-    .min(1, "Tenggat waktu wajib diisi."),
+  tenggatWaktu: tenggatWaktuField,
   prioritas: z.enum(PRIORITAS_TIKET_VALUES, {
     message: "Prioritas tidak valid.",
   }),
@@ -73,7 +98,7 @@ export const createBatchTiketSchema = z.object({
     .array(batchAssignmentRowSchema)
     .min(1, "Minimal 1 dosen harus dipilih untuk ditugaskan.")
     .max(50, "Maksimal 50 dosen dalam satu kali pembagian."),
-  tenggatWaktu: z.string().trim().min(1, "Tenggat waktu wajib diisi."),
+  tenggatWaktu: tenggatWaktuField,
   prioritas: z.enum(PRIORITAS_TIKET_VALUES, {
     message: "Prioritas tidak valid.",
   }),

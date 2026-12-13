@@ -46,6 +46,15 @@ export async function proxy(request: NextRequest) {
       // /menu terbuka untuk semua role, jadi tidak pernah memicu loop redirect.
       return NextResponse.redirect(new URL("/menu", request.url));
     }
+
+    // Cegah browser menyajikan halaman terproteksi dari bfcache/HTTP cache setelah logout (DEF-21).
+    const response = NextResponse.next();
+    response.headers.set(
+      "Cache-Control",
+      "no-store, no-cache, must-revalidate, private",
+    );
+    response.headers.set("Pragma", "no-cache");
+    return response;
   }
 
   return NextResponse.next();
