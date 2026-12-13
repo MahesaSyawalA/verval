@@ -402,15 +402,20 @@ export async function getDosenDashboardSummary(
     }
   }
 
+  // DEF-22: Saring rapat lampau (< awal hari ini) dan tampilkan tanggal rapat pada subjudul
+  const startOfToday = new Date(
+    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()),
+  );
   for (const p of pesertaRapatList) {
     if (
-      p.rapat.status_rapat === "Berlangsung" ||
-      p.rapat.status_rapat === "Dijadwalkan"
+      (p.rapat.status_rapat === "Berlangsung" ||
+        p.rapat.status_rapat === "Dijadwalkan") &&
+      p.rapat.tanggal >= startOfToday
     ) {
       perluTindakan.push({
         id: `rapat-${p.rapat.id}`,
         judul: `Hadir ${p.rapat.judul_rapat}`,
-        subjudul: `${p.rapat.lokasi}`,
+        subjudul: `${shortDate(p.rapat.tanggal)} · ${p.rapat.lokasi}`,
         badgeLabel: "Rapat",
         badgeTone: "primary",
         href: `/rapat/${p.rapat.id}`,
