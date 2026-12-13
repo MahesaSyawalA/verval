@@ -746,8 +746,12 @@ export async function generateNotulensiPdf(
     }
   };
 
-  // Judul NOTULENSI RAPAT (Bold + Underline, center)
-  const titleText = "NOTULENSI RAPAT";
+  // Judul NOTULENSI RAPAT (Bold + Underline, center; tandai DRAF jika belum Final — DEF-08)
+  const isDraftNotulensi =
+    !rapat.notulensi || rapat.notulensi.status !== "Final";
+  const titleText = isDraftNotulensi
+    ? "NOTULENSI RAPAT (DRAF)"
+    : "NOTULENSI RAPAT";
   const titleSize = 12;
   const titleW = bold.widthOfTextAtSize(titleText, titleSize);
   const titleX = (A4_WIDTH - titleW) / 2;
@@ -764,9 +768,11 @@ export async function generateNotulensiPdf(
   const fontSize = 10.5;
   const lineH = 15;
   const colonX = MARGIN_X + 112;
+  const isMainKaprodiHeader = (p: { dosenNip?: string; dosenRole?: string }) =>
+    p.dosenNip ? p.dosenNip === kaprodi.nip : p.dosenRole === "Kaprodi";
   const totalWithExtra =
     1 +
-    rapat.peserta.filter((p) => p.dosenRole !== "Kaprodi").length +
+    rapat.peserta.filter((p) => !isMainKaprodiHeader(p)).length +
     (rapat.pesertaTambahan?.length ?? 0);
 
   const infoRows: Array<[string, string]> = [

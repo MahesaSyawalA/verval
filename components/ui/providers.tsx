@@ -18,6 +18,12 @@ export function Providers({ children }: { children: ReactNode }) {
           queries: {
             staleTime: 30 * 1000,
             refetchOnWindowFocus: false,
+            // DEF-20: Jangan mengulang request 4xx (401/403/404) agar halaman error tampil cepat
+            retry: (failureCount, error) => {
+              const status = (error as { status?: number } | null)?.status;
+              if (status && status >= 400 && status < 500) return false;
+              return failureCount < 1;
+            },
           },
         },
       }),

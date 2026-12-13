@@ -214,13 +214,17 @@ export async function getKaprodiDashboardSummary(
     persentase: item.score,
   });
 
+  // DEF-11: Hanya tampilkan dosen dengan capaian > 0% di Paling Produktif, dan hindari duplikasi di Perlu Dipantau
   const palingProduktif = [...dosenScores]
-    .filter((item) => item.total > 0)
+    .filter((item) => item.total > 0 && item.score > 0)
     .sort((a, b) => b.score - a.score || b.tercapai - a.tercapai)
     .slice(0, 3)
     .map((item) => toRanking(item, `${item.tercapai} target tercapai`));
 
+  const produktifIds = new Set(palingProduktif.map((p) => p.dosenId));
+
   const perluDipantau = [...dosenScores]
+    .filter((item) => !produktifIds.has(item.dosenId))
     .sort((a, b) => a.score - b.score || a.tercapai - b.tercapai)
     .slice(0, 2)
     .map((item) =>

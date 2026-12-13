@@ -347,7 +347,9 @@ function NotulensiEditorForm({
               {
                 code: "U",
                 title: "Undangan",
-                sub: "Terkirim 20 Okt 2026",
+                sub: rapat.uangStatus.U
+                  ? `Tersedia (${new Date(rapat.tanggal).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" })})`
+                  : "Belum ada undangan",
                 ok: rapat.uangStatus.U,
               },
               {

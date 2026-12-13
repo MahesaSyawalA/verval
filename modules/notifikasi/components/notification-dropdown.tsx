@@ -58,10 +58,32 @@ export function getNotifikasiBadgeProps(tipe: TipeNotifikasi): {
 
 function formatNotifikasiTime(iso: string): string {
   const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return "Hari ini";
+  if (Number.isNaN(date.getTime())) return "Baru saja";
   const hours = String(date.getHours()).padStart(2, "0");
   const minutes = String(date.getMinutes()).padStart(2, "0");
-  return `Hari ini, ${hours}:${minutes}`;
+  const timeStr = `${hours}:${minutes}`;
+
+  const now = new Date();
+  const isSameDay =
+    date.getFullYear() === now.getFullYear() &&
+    date.getMonth() === now.getMonth() &&
+    date.getDate() === now.getDate();
+  if (isSameDay) return `Hari ini, ${timeStr}`;
+
+  const yesterday = new Date(now);
+  yesterday.setDate(now.getDate() - 1);
+  const isYesterday =
+    date.getFullYear() === yesterday.getFullYear() &&
+    date.getMonth() === yesterday.getMonth() &&
+    date.getDate() === yesterday.getDate();
+  if (isYesterday) return `Kemarin, ${timeStr}`;
+
+  const dateLabel = date.toLocaleDateString("id-ID", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+  return `${dateLabel}, ${timeStr}`;
 }
 
 export interface NotificationDropdownProps {
