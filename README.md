@@ -4,6 +4,8 @@ Sistem Informasi Program Studi Rekayasa Perangkat Lunak (RPL) — Universitas Pe
 
 Proyek ini dikembangkan oleh **Kelompok 2 (NodeCraft.ID)** untuk mata kuliah **RL324 — Kualitas, Verifikasi, dan Validasi Perangkat Lunak (KVV)** sebagai bagian dari ekosistem **SACIBIRU** yang terintegrasi lintas kelompok melalui **Pusat Single Sign-On (OIDC/OAuth2)**.
 
+**Dosen Pengampu**: Yulia Retnowati, S.Pd., M.T.
+
 ---
 
 ## Tim Pengembang — Kelompok 2 (NodeCraft.ID)
@@ -107,15 +109,14 @@ npm run dev
 
 Buka [http://localhost:3000](http://localhost:3000) di browser.
 
-### Akun Demo (Seed Lokal)
-Password default seluruh akun seed: `RplCibiru2026!`
-
-| Role | Nama | Email |
-| :--- | :--- | :--- |
-| **Kaprodi** | Mochamad Iqbal Ardimansyah, S.T., M.Kom. | `iqbal@upi.edu` |
-| **Dosen** | Indira Syawanodya, S.Kom., M.Kom. | `indira@upi.edu` |
-| **Dosen** | Dian Anggraini, S.ST., M.T. | `dian.anggraini@upi.edu` |
-| **Admin** | Admin Prodi RPL | `admin.rpl@upi.edu` |
+### Peran Pengguna & Hak Akses (RBAC)
+| Role | Hak Akses Utama |
+| :--- | :--- |
+| **Kaprodi** | Dashboard Eksekutif, Master Target & PDF SKP, Penugasan & Verifikasi Tiket, Evaluasi SKP, Agenda Rapat, Daftar Hadir, Konversi Tindak Lanjut & Arsip U-A-N-G |
+| **Dosen** | Dashboard Personal, Daftar Tiket & Unggah Bukti, Rapat yang Diikuti, Editor Notulensi (khusus Notulis ditunjuk), Dokumentasi Foto & Arsip U-A-N-G |
+| **Admin / Staff Kaprodi** | Pengelolaan operasional rapat, target, penugasan, serta manajemen pengguna (`/users` khusus Admin) |
+| **Admin SSO** | Manajemen klien integrasi OIDC/OAuth2 (`/sso-clients`) dan akun pengguna (`/users`) |
+| **Mahasiswa** | Akses gerbang Portal `/menu` menuju modul layanan mahasiswa terintegrasi SSO |
 
 ---
 
@@ -142,3 +143,7 @@ npm run lint
 - **Manual System Testing**: `100` baris eksekusi (`53` kasus uji unik lintas 5 iterasi — `86,0%` PASS, `0` BELUM).
 - **Exploratory Testing**: `10` sesi charter terstruktur.
 - **Log Defect**: `28` temuan defect → **`26 CLOSED (92,9%)`** melalui 3 batch perbaikan + retest Iterasi 5 (`2` OPEN tercatat transparan).
+
+---
+
+<sub>© 2026 **Kelompok 2 — NodeCraft.ID** · Program Studi Rekayasa Perangkat Lunak, Universitas Pendidikan Indonesia Kampus Cibiru. Dikembangkan untuk Tugas Besar Mata Kuliah RL324 — Kualitas, Verifikasi, dan Validasi Perangkat Lunak.</sub>
