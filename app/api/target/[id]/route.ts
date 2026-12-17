@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { apiError, formatZodError, handleRouteError } from "@/lib/http";
 import { protectPayload } from "@/lib/security";
-import { PRIVILEGED_ROLES, STAFF_ROLES } from "@/config/roles";
+import { PRIVILEGED_ROLES } from "@/config/roles";
 import { requireServerSession } from "@/lib/session";
 import { masterTargetSchema } from "@/modules/target/schemas/target.schema";
 import {
@@ -16,7 +16,7 @@ interface RouteContext {
 
 export async function GET(_request: NextRequest, context: RouteContext) {
   try {
-    await requireServerSession(STAFF_ROLES);
+    await requireServerSession(PRIVILEGED_ROLES);
     const { id } = await context.params;
     const data = await getMasterTargetById(id);
     return NextResponse.json({ data }, { status: 200 });

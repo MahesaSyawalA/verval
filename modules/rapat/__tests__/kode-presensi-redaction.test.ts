@@ -1,18 +1,20 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from "vitest";
 import {
+  canAccessRapat,
   generateKodePresensi,
   getRapatDetailForUser,
   listRapatForUser,
   redactKodePresensi,
   type RapatRepositoryDeps,
 } from "../server/rapat.service";
-import type { RapatItem } from "../types";
+import type { PesertaRapatItem, RapatItem } from "../types";
 
 const RAPAT = {
   id: "r-1",
   notulisId: "notulis-1",
   kodePresensi: "482719",
+  peserta: [{ dosenId: "dosen-x" } as PesertaRapatItem],
 } as RapatItem;
 
 const deps = {
@@ -53,6 +55,34 @@ describe("kode presensi pada respons rapat", () => {
 
   it("detail rapat memberi kode ke Kaprodi", async () => {
     const res = await getRapatDetailForUser("r-1", { id: "k", role: "Kaprodi" }, deps);
+    expect(res.kodePresensi).toBe("482719");
+  });
+});
+
+describe("perlindungan IDOR pada akses rapat", () => {
+  it("canAccessRapat menolak dosen yang bukan peserta maupun notulis", () => {
+    expect(canAccessRapat(RAPAT, { id: "dosen-asing", role: "Dosen" })).toBe(false);
+    expect(canAccessRapat(RAPAT, { id: "dosen-x", role: "Dosen" })).toBe(true);
+    expect(canAccessRapat(RAPAT, { id: "notulis-1", role: "Dosen" })).toBe(true);
+    expect(canAccessRapat(RAPAT, { id: "kaprodi-1", role: "Kaprodi" })).toBe(true);
+  });
+
+  it("listRapatForUser menyembunyikan rapat dari dosen yang bukan peserta/notulis", async () => {
+    const res = await listRapatForUser({ id: "dosen-asing", role: "Dosen" }, undefined, deps);
+    expect(res).toHaveLength(0);
+  });
+
+  it("getRapatDetailForUser menolak akses dosen non-peserta dengan 403 FORBIDDEN", async () => {
+    await expect(
+      getRapatDetailForUser("r-1", { id: "dosen-asing", role: "Dosen" }, deps),
+    ).rejects.toMatchObject({
+      code: "FORBIDDEN",
+      status: 403,
+    });
+  });
+
+  it("getRapatDetailForUser mengizinkan notulis dan menampilkan kode presensi", async () => {
+    const res = await getRapatDetailForUser("r-1", { id: "notulis-1", role: "Dosen" }, deps);
     expect(res.kodePresensi).toBe("482719");
   });
 });

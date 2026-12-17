@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { STAFF_ROLES } from "@/config/roles";
 import { MAX_UPLOAD_SIZE_BYTES } from "@/lib/constants";
 import { apiError, handleRouteError } from "@/lib/http";
 import { requireServerSession } from "@/lib/session";
@@ -11,7 +12,7 @@ import {
 
 export async function POST(request: NextRequest) {
   try {
-    const session = await requireServerSession();
+    const session = await requireServerSession(STAFF_ROLES);
     const formData = await request.formData().catch(() => null);
     const file = formData?.get("file");
 

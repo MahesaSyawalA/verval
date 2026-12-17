@@ -42,6 +42,20 @@ export function redactKodePresensi(
   return canSeeCode ? rapat : { ...rapat, kodePresensi: "" };
 }
 
+/**
+ * Mencegah IDOR pada data rapat & PDF-nya:
+ * Kaprodi/Admin/Staff dapat mengakses semua rapat; Dosen hanya rapat yang ia ikuti
+ * sebagai peserta atau notulis (konsisten dengan lib/storage-access.ts).
+ */
+export function canAccessRapat(
+  rapat: RapatItem,
+  actor: { id: string; role: UserRole },
+): boolean {
+  if (isPrivilegedRole(actor.role)) return true;
+  if (rapat.notulisId === actor.id) return true;
+  return (rapat.peserta ?? []).some((p) => p.dosenId === actor.id);
+}
+
 export interface RapatRepositoryDeps {
   findAll: typeof findAllRapat;
   findById: typeof findRapatById;
@@ -94,7 +108,9 @@ export async function listRapatForUser(
   deps: RapatRepositoryDeps = defaultDeps,
 ): Promise<RapatItem[]> {
   const items = await deps.findAll(filter);
-  return items.map((item) => redactKodePresensi(item, actor));
+  return items
+    .filter((item) => canAccessRapat(item, actor))
+    .map((item) => redactKodePresensi(item, actor));
 }
 
 export async function listRapatUserOptions(
@@ -119,7 +135,15 @@ export async function getRapatDetailForUser(
   actor: { id: string; role: UserRole },
   deps: RapatRepositoryDeps = defaultDeps,
 ): Promise<RapatItem> {
-  return redactKodePresensi(await getRapatDetail(rapatId, deps), actor);
+  const rapat = await getRapatDetail(rapatId, deps);
+  if (!canAccessRapat(rapat, actor)) {
+    throw new AppError(
+      "FORBIDDEN",
+      "Anda tidak memiliki hak untuk mengakses detail rapat ini.",
+      403,
+    );
+  }
+  return redactKodePresensi(rapat, actor);
 }
 
 export async function createAgendaRapat(

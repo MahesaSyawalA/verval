@@ -1,5 +1,6 @@
 import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
 import { NextResponse, type NextRequest } from "next/server";
+import { STAFF_ROLES } from "@/config/roles";
 import { MAX_UPLOAD_SIZE_BYTES } from "@/lib/constants";
 import { AppError, handleRouteError } from "@/lib/http";
 import { requireServerSession } from "@/lib/session";
@@ -12,7 +13,7 @@ import { allowedContentTypes, checkUploadPathname } from "@/lib/upload-rules";
  */
 export async function POST(request: NextRequest) {
   try {
-    const session = await requireServerSession();
+    const session = await requireServerSession(STAFF_ROLES);
     const body = (await request.json().catch(() => null)) as HandleUploadBody | null;
 
     if (!body) {
