@@ -4,6 +4,7 @@ import {
   FORMAT_RAPAT_VALUES,
   METODE_UNDANGAN_VALUES,
   STATUS_RAPAT_VALUES,
+  type StatusRapatType,
 } from "../types";
 
 export function parseTimeToMinutes(timeStr: string): number | null {
@@ -27,6 +28,28 @@ export function isValidIsoCalendarDate(value: string): boolean {
   );
 }
 
+/**
+ * Menentukan apakah tanggal rapat (YYYY-MM-DD) berada sebelum hari ini (WIB).
+ * Digunakan untuk mendukung input arsip rapat retroaktif (validasi mitra Prodi RPL).
+ */
+export function isPastMeetingDate(
+  tanggalIso: string,
+  now: Date = new Date(),
+): boolean {
+  if (!isValidIsoCalendarDate(tanggalIso.slice(0, 10))) return false;
+  const todayIso = now.toLocaleDateString("en-CA", {
+    timeZone: "Asia/Jakarta",
+  });
+  return tanggalIso.slice(0, 10) < todayIso;
+}
+
+export function resolveInitialRapatStatus(
+  tanggalIso: string,
+  now: Date = new Date(),
+): StatusRapatType {
+  return isPastMeetingDate(tanggalIso, now) ? "Selesai" : "Dijadwalkan";
+}
+
 export const createAgendaRapatSchema = z
   .object({
     judulRapat: z.string().trim().min(3, "Judul rapat minimal 3 karakter."),
@@ -44,8 +67,11 @@ export const createAgendaRapatSchema = z
         "Format tanggal rapat tidak valid (gunakan tanggal kalender YYYY-MM-DD yang sah).",
       )
       .refine(
-        (v) => Number(v.slice(0, 4)) >= new Date().getFullYear(),
-        "Tanggal rapat tidak boleh berada di tahun yang sudah lewat.",
+        (v) => {
+          const year = Number(v.slice(0, 4));
+          return year >= 2020 && year <= 2100;
+        },
+        "Tahun tanggal rapat harus berada di antara 2020 hingga 2100.",
       ),
     waktuMulai: z
       .string()

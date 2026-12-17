@@ -1,7 +1,10 @@
 import { randomInt } from "node:crypto";
 import { isPrivilegedRole, type UserRole } from "@/config/roles";
 import { AppError } from "@/lib/http";
-import type { CreateAgendaRapatInput } from "../schemas/rapat.schema";
+import {
+  isPastMeetingDate,
+  type CreateAgendaRapatInput,
+} from "../schemas/rapat.schema";
 import type {
   RapatFilterParams,
   RapatItem,
@@ -170,7 +173,12 @@ export async function createAgendaRapat(
       : (input.fileUndangan ?? null);
 
   const enrichedInput = await withKaprodiAsParticipant(input, actor, deps);
-  return deps.insert(enrichedInput, kodePresensi, generatedFileUndangan);
+  const normalizedInput: CreateAgendaRapatInput = isPastMeetingDate(
+    enrichedInput.tanggal,
+  )
+    ? { ...enrichedInput, isReminderActive: false }
+    : enrichedInput;
+  return deps.insert(normalizedInput, kodePresensi, generatedFileUndangan);
 }
 
 export async function changeRapatStatus(

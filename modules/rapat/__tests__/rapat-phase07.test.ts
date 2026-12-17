@@ -1,6 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 import { AppError } from "@/lib/http";
-import { createAgendaRapatSchema } from "../schemas/rapat.schema";
+import {
+  createAgendaRapatSchema,
+  isPastMeetingDate,
+  resolveInitialRapatStatus,
+} from "../schemas/rapat.schema";
 import {
   createAgendaRapat,
   generateKodePresensi,
@@ -109,6 +113,48 @@ describe("Phase 07 — Agenda Rapat & Surat Undangan", () => {
         metodeUndangan: "Upload_Manual",
       });
       expect(manualNoFile.success).toBe(false);
+    });
+
+    it("mengizinkan tanggal rapat lampau dalam rentang 2020-2100 untuk arsip retroaktif", () => {
+      const pastMeeting = createAgendaRapatSchema.safeParse({
+        judulRapat: "Rapat Evaluasi Akhir Tahun 2025",
+        tanggal: "2025-12-10",
+        waktuMulai: "09:00",
+        waktuSelesai: "11:00",
+        format: "Luring",
+        lokasi: "Ruang Prodi",
+        pesertaIds: ["u-1"],
+        notulisId: "u-1",
+        deskripsiAgenda: "Rekap arsip rapat tahun sebelumnya.",
+        metodeUndangan: "Generate_Otomatis",
+      });
+      expect(pastMeeting.success).toBe(true);
+
+      const tooOld = createAgendaRapatSchema.safeParse({
+        judulRapat: "Rapat Tahun Tidak Wajar",
+        tanggal: "2019-12-31",
+        waktuMulai: "09:00",
+        waktuSelesai: "11:00",
+        format: "Luring",
+        lokasi: "Ruang Prodi",
+        pesertaIds: ["u-1"],
+        notulisId: "u-1",
+        deskripsiAgenda: "Tahun di luar batas.",
+        metodeUndangan: "Generate_Otomatis",
+      });
+      expect(tooOld.success).toBe(false);
+    });
+
+    it("menentukan status awal Selesai untuk tanggal lampau dan Dijadwalkan untuk hari ini/mendatang", () => {
+      const refNow = new Date("2026-12-17T05:00:00.000Z"); // 12:00 WIB
+      expect(isPastMeetingDate("2026-12-08", refNow)).toBe(true);
+      expect(resolveInitialRapatStatus("2026-12-08", refNow)).toBe("Selesai");
+
+      expect(isPastMeetingDate("2026-12-17", refNow)).toBe(false);
+      expect(resolveInitialRapatStatus("2026-12-17", refNow)).toBe("Dijadwalkan");
+
+      expect(isPastMeetingDate("2026-12-20", refNow)).toBe(false);
+      expect(resolveInitialRapatStatus("2026-12-20", refNow)).toBe("Dijadwalkan");
     });
   });
 

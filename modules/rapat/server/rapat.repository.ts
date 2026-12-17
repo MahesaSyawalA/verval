@@ -1,7 +1,10 @@
 import type { Prisma } from "@prisma/client";
 import prisma from "@/lib/db";
 import { evaluateUangCompleteness } from "@/lib/utils";
-import type { CreateAgendaRapatInput } from "../schemas/rapat.schema";
+import {
+  resolveInitialRapatStatus,
+  type CreateAgendaRapatInput,
+} from "../schemas/rapat.schema";
 import type {
   PesertaTambahanItem,
   RapatFilterParams,
@@ -276,6 +279,7 @@ export async function insertRapatRecord(
   const uniquePesertaIds = Array.from(
     new Set([...input.pesertaIds, input.notulisId]),
   );
+  const initialStatus = resolveInitialRapatStatus(input.tanggal);
 
   const created = await prisma.rapat.create({
     data: {
@@ -289,10 +293,11 @@ export async function insertRapatRecord(
       deskripsi_agenda: input.deskripsiAgenda,
       notulis_id: input.notulisId,
       kode_presensi: kodePresensi,
-      is_reminder_active: input.isReminderActive,
+      is_reminder_active:
+        initialStatus === "Selesai" ? false : input.isReminderActive,
       metode_undangan: input.metodeUndangan,
       file_undangan: generatedFileUndangan,
-      status_rapat: "Dijadwalkan",
+      status_rapat: initialStatus,
       peserta_rapat: {
         create: uniquePesertaIds.map((dosenId) => ({
           dosen_id: dosenId,

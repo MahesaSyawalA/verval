@@ -8,7 +8,10 @@ import { cn, getInitials } from "@/lib/utils";
 import { validateAndSanitizeForm } from "@/lib/security-client";
 import { uploadUndanganFileApi } from "../api";
 import { useCreateAgendaRapat, useUpdateAgendaRapat } from "../hooks/use-rapat";
-import { createAgendaRapatSchema } from "../schemas/rapat.schema";
+import {
+  createAgendaRapatSchema,
+  isPastMeetingDate,
+} from "../schemas/rapat.schema";
 import {
   FORMAT_RAPAT_VALUES,
   type FormatRapatType,
@@ -193,12 +196,7 @@ export function CreateAgendaModal({
       return;
     }
 
-    // DEF-24: Cegah tanggal lampau (< hari ini) saat membuat agenda rapat baru
-    const todayIso = new Date().toLocaleDateString("en-CA");
-    if (!editingRapat && parsed.data.tanggal < todayIso) {
-      alertToast.error("Tanggal rapat tidak boleh lebih awal dari hari ini.");
-      return;
-    }
+    const isRetroactive = !editingRapat && isPastMeetingDate(parsed.data.tanggal);
 
     try {
       if (isEditing) {
@@ -207,9 +205,16 @@ export function CreateAgendaModal({
           "Agenda rapat & daftar peserta berhasil diperbarui.",
         );
       } else {
-        await createMutation.mutateAsync(parsed.data);
+        await createMutation.mutateAsync({
+          ...parsed.data,
+          isReminderActive: isRetroactive
+            ? false
+            : parsed.data.isReminderActive,
+        });
         alertToast.success(
-          "Agenda rapat berhasil dijadwalkan dan undangan dikirim.",
+          isRetroactive
+            ? "Arsip rapat retroaktif berhasil disimpan dengan status Selesai."
+            : "Agenda rapat berhasil dijadwalkan dan undangan dikirim.",
         );
       }
       setPreviewOpen(false);
@@ -296,6 +301,15 @@ export function CreateAgendaModal({
               onChange={(e) => setWaktuSelesai(e.target.value)}
             />
           </div>
+
+          {!isEditing && tanggal && isPastMeetingDate(tanggal) && (
+            <p className="rounded-xl border border-info-ink/20 bg-info-bg px-3.5 py-2.5 text-xs leading-relaxed text-info-ink">
+              Tanggal rapat sudah terlewat — agenda akan disimpan otomatis
+              dengan status <span className="font-semibold">Selesai</span>{" "}
+              (arsip retroaktif) agar Anda dapat langsung melengkapi Daftar
+              Hadir, Notulensi, dan Foto Dokumentasi.
+            </p>
+          )}
 
           {/* Format Rapat Segmented */}
           <div className="space-y-1.5">
