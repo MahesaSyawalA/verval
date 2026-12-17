@@ -146,4 +146,10 @@ npm run lint
 
 ---
 
+## Lisensi
+
+Proyek ini dirilis di bawah lisensi **MIT** — lihat berkas [LICENSE](LICENSE) untuk detail selengkapnya.
+
+---
+
 <sub>© 2026 **Kelompok 2 — NodeCraft.ID** · Program Studi Rekayasa Perangkat Lunak, Universitas Pendidikan Indonesia Kampus Cibiru. Dikembangkan untuk Tugas Besar Mata Kuliah RL324 — Kualitas, Verifikasi, dan Validasi Perangkat Lunak.</sub>
